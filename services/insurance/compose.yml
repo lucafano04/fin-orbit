@@ -1,0 +1,16 @@
+# Dev A. Add one service per folder, always with `profiles: [insurance]`, e.g.:
+#
+#   insurance-pcs:
+#     build: ./insurance-pcs
+#     profiles: [insurance]
+#     environment:
+#       JWT_SECRET: ${JWT_SECRET}
+#     expose: ["8100"]
+#   insurance-data-service:
+#     build: ./insurance-data-service
+#     profiles: [insurance]
+#     environment:
+#       DATABASE_URL: postgresql://insurance:${INSURANCE_DB_PASSWORD}@postgres:5432/insurance
+#     depends_on: { postgres: { condition: service_healthy } }
+#     expose: ["8102"]
+services: {}

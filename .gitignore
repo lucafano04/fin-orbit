@@ -1,0 +1,11 @@
+.env
+node_modules/
+dist/
+__pycache__/
+*.pyc
+.venv/
+*.pdf
+
+# Local-only documentation: NEVER commit these
+/README.md
+/docs/**/*.md

@@ -1,0 +1,44 @@
+# Common platform. postgres + nginx have no profile: they start whatever area you run.
+# Postgres init scripts run only on first start of the volume: `docker compose down -v` to re-run them.
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?copy .env.example to .env}
+      USERDATA_DB_PASSWORD: ${USERDATA_DB_PASSWORD:?copy .env.example to .env}
+      INSURANCE_DB_PASSWORD: ${INSURANCE_DB_PASSWORD:?copy .env.example to .env}
+      SIGNALS_DB_PASSWORD: ${SIGNALS_DB_PASSWORD:?copy .env.example to .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      retries: 10
+
+  nginx:
+    image: nginx:1.27-alpine
+    ports:
+      - "8080:80"
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./nginx/html:/usr/share/nginx/html:ro # placeholder; swap for the Quasar build (frontend/dist/spa) when it exists
+
+  # --- common services: uncomment when they have a Dockerfile (JWT_SECRET etc. from .env) ---
+  # auth-service:
+  #   build: ../services/auth-service
+  #   profiles: [common]
+  #   environment: [ENV, PUBLIC_BASE_URL, JWT_SECRET, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET,
+  #                 TELEGRAM_BOT_TOKEN, TELEGRAM_BOT_USERNAME, GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET]
+  #   expose: ["8001"]
+  # user-data-service:
+  #   build: ../services/user-data-service
+  #   profiles: [common]
+  #   environment:
+  #     JWT_SECRET: ${JWT_SECRET}
+  #     DATABASE_URL: postgresql://userdata:${USERDATA_DB_PASSWORD}@postgres:5432/userdata
+  #   depends_on: { postgres: { condition: service_healthy } }
+  #   expose: ["8002"]
+
+volumes:
+  pgdata:

@@ -1,0 +1,6 @@
+# Root file only includes the per-area files, so each dev edits just their own.
+#   docker compose --profile common --profile insurance --profile signals up --build
+include:
+  - infra/compose.common.yml
+  - services/insurance/compose.yml
+  - services/signals/compose.yml

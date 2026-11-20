@@ -1,0 +1,16 @@
+# Dev B. Add one service per folder, always with `profiles: [signals]`, e.g.:
+#
+#   signals-pcs:
+#     build: ./signals-pcs
+#     profiles: [signals]
+#     environment:
+#       JWT_SECRET: ${JWT_SECRET}
+#     expose: ["8200"]
+#   signals-data-service:
+#     build: ./signals-data-service
+#     profiles: [signals]
+#     environment:
+#       DATABASE_URL: postgresql://signals:${SIGNALS_DB_PASSWORD}@postgres:5432/signals
+#     depends_on: { postgres: { condition: service_healthy } }
+#     expose: ["8203"]
+services: {}
