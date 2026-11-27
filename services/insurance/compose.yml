@@ -9,6 +9,7 @@ services:
       interval: 10s
       timeout: 5s
       retries: 3
+      
   nasa-neo-adapter:
     build: ./nasa-neo-adapter
     profiles: ["insurance"]
