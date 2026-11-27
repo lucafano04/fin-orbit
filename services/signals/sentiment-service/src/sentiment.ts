@@ -1,11 +1,7 @@
 // Pure business logic: text -> sentiment score -> buy / hold / sell. No I/O, no state.
 import vader from 'vader-sentiment'
-
-export type Signal = 'buy' | 'hold' | 'sell'
-export interface Analysis {
-  score: number
-  signal: Signal
-}
+import type { Analysis } from './types/analysis.ts'
+import type { Signal } from './types/signal.ts'
 
 // Calibrated on freehoroscopeapi.com (12 daily 2026-11-27 + 12 weekly 2026-11-23): per-sentence scores range
 // 0.22..0.58, quartiles 0.39 / 0.45 / 0.53. Round numbers near the outer quartiles: ~1/3 buy, ~1/4 sell, rest hold.
