@@ -1,4 +1,18 @@
 services:
+  insurance-pcs:
+    build: ./services/insurance/insurance-pcs
+    profiles: ["insurance"]
+    ports:
+      - "8100:8100"
+    environment:
+      DATA_SERVICE_URL: http://insurance-data-service:8102
+      ESA_ADAPTER_URL: http://esa-neo-adapter:8101
+      NASA_ADAPTER_URL: http://nasa-neo-adapter:8105
+    depends_on:
+      - insurance-data-service
+      - esa-neo-adapter
+      - nasa-neo-adapter
+
   esa-neo-adapter:
     build: ./esa-neo-adapter
     profiles: ["insurance"]
