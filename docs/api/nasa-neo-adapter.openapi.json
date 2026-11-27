@@ -1,0 +1,392 @@
+{
+    "openapi": "3.1.0",
+    "info": {
+        "title": "Fin Orbit - NASA NEO Adapter",
+        "version": "0.1.0"
+    },
+    "paths": {
+        "/close-approaches": {
+            "get": {
+                "tags": [
+                    "NASA NEO"
+                ],
+                "summary": "Get Close Approaches",
+                "operationId": "get_close_approaches_close_approaches_get",
+                "parameters": [
+                    {
+                        "name": "start_date",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "date",
+                            "description": "Start date (YYYY-MM-DD)",
+                            "title": "Start Date"
+                        },
+                        "description": "Start date (YYYY-MM-DD)"
+                    },
+                    {
+                        "name": "end_date",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "anyOf": [
+                                {
+                                    "type": "string",
+                                    "format": "date"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ],
+                            "description": "End date (YYYY-MM-DD). Defaults to start_date. Max 7 days after start_date.",
+                            "title": "End Date"
+                        },
+                        "description": "End date (YYYY-MM-DD). Defaults to start_date. Max 7 days after start_date."
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CloseApproachesResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Invalid date range (max 7 days)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "NASA NeoWs rate limit reached",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "502": {
+                        "description": "NASA NeoWs upstream failure",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/rate-limit-status": {
+            "get": {
+                "tags": [
+                    "NASA NEO"
+                ],
+                "summary": "Get Rate Limit Status Endpoint",
+                "operationId": "get_rate_limit_status_endpoint_rate_limit_status_get",
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RateLimitStatusResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/health": {
+            "get": {
+                "tags": [
+                    "Health"
+                ],
+                "summary": "Health",
+                "operationId": "health_health_get",
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {}
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "components": {
+        "schemas": {
+            "CloseApproachObject": {
+                "properties": {
+                    "neo_id": {
+                        "type": "string",
+                        "title": "Neo Id",
+                        "examples": [
+                            "3542519"
+                        ]
+                    },
+                    "name": {
+                        "type": "string",
+                        "title": "Name",
+                        "examples": [
+                            "(2010 PK9)"
+                        ]
+                    },
+                    "is_potentially_hazardous": {
+                        "type": "boolean",
+                        "title": "Is Potentially Hazardous",
+                        "examples": [
+                            true
+                        ]
+                    },
+                    "estimated_diameter_m_min": {
+                        "anyOf": [
+                            {
+                                "type": "number"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Estimated Diameter M Min",
+                        "examples": [
+                            110.8
+                        ]
+                    },
+                    "estimated_diameter_m_max": {
+                        "anyOf": [
+                            {
+                                "type": "number"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Estimated Diameter M Max",
+                        "examples": [
+                            247.7
+                        ]
+                    },
+                    "close_approach_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "title": "Close Approach At",
+                        "examples": [
+                            "2026-11-24T14:22:00Z"
+                        ]
+                    },
+                    "miss_distance_km": {
+                        "anyOf": [
+                            {
+                                "type": "number"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Miss Distance Km",
+                        "examples": [
+                            4120500.5
+                        ]
+                    },
+                    "miss_distance_lunar": {
+                        "anyOf": [
+                            {
+                                "type": "number"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Miss Distance Lunar",
+                        "examples": [
+                            10.719
+                        ]
+                    },
+                    "relative_velocity_km_s": {
+                        "anyOf": [
+                            {
+                                "type": "number"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Relative Velocity Km S",
+                        "examples": [
+                            15.09
+                        ]
+                    },
+                    "orbiting_body": {
+                        "type": "string",
+                        "title": "Orbiting Body",
+                        "default": "Earth",
+                        "examples": [
+                            "Earth"
+                        ]
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "neo_id",
+                    "name",
+                    "is_potentially_hazardous",
+                    "close_approach_at"
+                ],
+                "title": "CloseApproachObject"
+            },
+            "CloseApproachesResponse": {
+                "properties": {
+                    "source": {
+                        "type": "string",
+                        "title": "Source",
+                        "default": "NASA NeoWs",
+                        "examples": [
+                            "NASA NeoWs"
+                        ]
+                    },
+                    "start_date": {
+                        "type": "string",
+                        "format": "date",
+                        "title": "Start Date",
+                        "examples": [
+                            "2026-11-24"
+                        ]
+                    },
+                    "end_date": {
+                        "type": "string",
+                        "format": "date",
+                        "title": "End Date",
+                        "examples": [
+                            "2026-11-24"
+                        ]
+                    },
+                    "as_of": {
+                        "type": "string",
+                        "format": "date-time",
+                        "title": "As Of",
+                        "examples": [
+                            "2026-11-24T10:00:00Z"
+                        ]
+                    },
+                    "total": {
+                        "type": "integer",
+                        "title": "Total",
+                        "examples": [
+                            12
+                        ]
+                    },
+                    "items": {
+                        "items": {
+                            "$ref": "#/components/schemas/CloseApproachObject"
+                        },
+                        "type": "array",
+                        "title": "Items"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "start_date",
+                    "end_date",
+                    "as_of",
+                    "total",
+                    "items"
+                ],
+                "title": "CloseApproachesResponse"
+            },
+            "ErrorDetail": {
+                "properties": {
+                    "code": {
+                        "type": "string",
+                        "title": "Code",
+                        "examples": [
+                            "upstream_error"
+                        ]
+                    },
+                    "message": {
+                        "type": "string",
+                        "title": "Message",
+                        "examples": [
+                            "Failed to fetch NASA NeoWs feed"
+                        ]
+                    },
+                    "request_id": {
+                        "type": "string",
+                        "title": "Request Id",
+                        "examples": [
+                            "7c1f0e52-2d0c-4a3e-9b66-0a3f4d6f9a10"
+                        ]
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "code",
+                    "message",
+                    "request_id"
+                ],
+                "title": "ErrorDetail"
+            },
+            "ErrorResponse": {
+                "properties": {
+                    "error": {
+                        "$ref": "#/components/schemas/ErrorDetail"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "error"
+                ],
+                "title": "ErrorResponse"
+            },
+            "RateLimitStatusResponse": {
+                "properties": {
+                    "limit": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Limit"
+                    },
+                    "remaining": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Remaining"
+                    },
+                    "blocked_for_seconds": {
+                        "type": "integer",
+                        "title": "Blocked For Seconds",
+                        "default": 0
+                    }
+                },
+                "type": "object",
+                "title": "RateLimitStatusResponse"
+            }
+        }
+    }
+}
