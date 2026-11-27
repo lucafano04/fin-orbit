@@ -1,16 +1,11 @@
-# Dev A. Add one service per folder, always with `profiles: [insurance]`, e.g.:
-#
-#   insurance-pcs:
-#     build: ./insurance-pcs
-#     profiles: [insurance]
-#     environment:
-#       JWT_SECRET: ${JWT_SECRET}
-#     expose: ["8100"]
-#   insurance-data-service:
-#     build: ./insurance-data-service
-#     profiles: [insurance]
-#     environment:
-#       DATABASE_URL: postgresql://insurance:${INSURANCE_DB_PASSWORD}@postgres:5432/insurance
-#     depends_on: { postgres: { condition: service_healthy } }
-#     expose: ["8102"]
-services: {}
+services:
+  esa-neo-adapter:
+    build: ./esa-neo-adapter
+    profiles: ["insurance"]
+    ports:
+      - "8101:8101" # comodo in dev per aprire Swagger su localhost:8101/docs
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8101/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
