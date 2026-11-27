@@ -9,3 +9,7 @@ __pycache__/
 # Local-only documentation: NEVER commit these
 /README.md
 /docs/**/*.md
+# not pushing certs
+infra/nginx/certs/*.crt
+infra/nginx/certs/*.key
+infra/nginx/certs/*.pem
