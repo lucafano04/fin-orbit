@@ -1,5 +1,5 @@
 # Dev B (Node 24 + TypeScript + Fastify). One service per folder, always with `profiles: [signals]`.
-# Still to add (same pattern): signals-pcs (8200), horoscope-adapter (8202),
+# Still to add (same pattern): signals-pcs (8200),
 # signals-data-service (8203; DATABASE_URL: postgresql://signals:${SIGNALS_DB_PASSWORD}@postgres:5432/signals,
 # depends_on postgres service_healthy).
 services:
@@ -13,6 +13,18 @@ services:
       - "127.0.0.1:8201:8201" # dev convenience, localhost only: Swagger at http://localhost:8201/docs
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://localhost:8201/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      retries: 5
+
+  horoscope-adapter:
+    build: ./horoscope-adapter
+    profiles: [signals]
+    environment:
+      HOROSCOPE_USER_AGENT: ${HOROSCOPE_USER_AGENT:-fin-orbit-horoscope-adapter/0.1 (university project)}
+    ports:
+      - "127.0.0.1:8202:8202" # dev convenience, localhost only: Swagger at http://localhost:8202/docs
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:8202/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 10s
       retries: 5
 
