@@ -57,7 +57,7 @@ def parse_nasa_feed(payload: dict) -> list[CloseApproachObject]:
                     miss_distance_km=_to_float(ca.get("miss_distance", {}).get("kilometers")),
                     miss_distance_lunar=_to_float(ca.get("miss_distance", {}).get("lunar")),
                     relative_velocity_km_s=_to_float(
-                        ca.get("relative_velocity", {}).get("kilometers_per_second")
+                        ca.get("relative_velocity", {}).get("kilometers_per_second") # same unit measurement as esa-neo-adapter data
                     ),
                     orbiting_body=str(ca.get("orbiting_body", "Earth")),
                 )
