@@ -21,3 +21,37 @@ services:
       interval: 10s
       timeout: 5s
       retries: 3
+
+  insurance-db:
+    image: postgres:16-alpine
+    profiles: ["insurance"]
+    environment:
+      POSTGRES_USER: ${INSURANCE_DB_USER:-insurance}
+      POSTGRES_PASSWORD: ${INSURANCE_DB_PASSWORD:-insurance_dev}
+      POSTGRES_DB: ${INSURANCE_DB_NAME:-insurance_db}
+    volumes:
+      - insurance_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${INSURANCE_DB_USER:-insurance} -d ${INSURANCE_DB_NAME:-insurance_db}"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  insurance-data-service:
+    build: ./insurance-data-service
+    profiles: ["insurance"]
+    ports:
+      - "8102:8102"
+    environment:
+      DATABASE_URL: postgresql+psycopg://${INSURANCE_DB_USER:-insurance}:${INSURANCE_DB_PASSWORD:-insurance_dev}@insurance-db:5432/${INSURANCE_DB_NAME:-insurance_db}
+    depends_on:
+      insurance-db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8102/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  insurance_db_data:
