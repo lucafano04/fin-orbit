@@ -3,12 +3,13 @@
 //   npm test           -> unit + API tests (Wikidata is stubbed);  npm run typecheck
 //   npm run openapi    -> regenerate docs/api/wikidata-adapter.openapi.json (commit it when the API changes)
 //   curl 'localhost:8201/companies?ids=Q312,Q2283'      (Q312 = Apple, Q2283 = Microsoft; the query takes a few seconds)
+//   curl 'localhost:8201/companies/top?limit=10'        (S&P 500 by Wikidata market cap, with CEO; 2 queries)
 // Env: WIKIDATA_USER_AGENT (Wikimedia asks for a descriptive UA, ideally with contact info), WIKIDATA_TIMEOUT_MS (default 20000).
 import { randomUUID } from 'node:crypto'
 import Fastify from 'fastify'
 import swagger from '@fastify/swagger'
 import swaggerUi from '@fastify/swagger-ui'
-import { sparqlClient, buildQuery, toCompanies, type RunQuery } from './wikidata.ts'
+import { sparqlClient, buildQuery, buildTopQuery, pickMarketCaps, toCompanies, type RunQuery, type TopCompany } from './wikidata.ts'
 
 const errorSchema = {
   type: 'object',
@@ -35,6 +36,8 @@ const ceoSchema = {
   },
 } as const
 
+const companyProps = { id: { type: 'string', examples: ['Q312'] }, name: { type: 'string', nullable: true, examples: ['Apple Inc.'] }, ceo: ceoSchema } as const
+
 const listSchema = {
   summary: 'Companies (by Wikidata QID) with their current CEO and the CEO birth date',
   description: 'Ids that are not a business on Wikidata are omitted. Order follows `ids`.',
@@ -46,16 +49,44 @@ const listSchema = {
     },
   },
   response: {
+    200: { type: 'object', required: ['items'], properties: { items: { type: 'array', items: { type: 'object', required: ['id', 'name', 'ceo'], properties: companyProps } } } },
+    422: errorSchema,
+    502: errorSchema,
+  },
+} as const
+
+const topSchema = {
+  summary: 'Top S&P 500 companies by market cap according to Wikidata, with current CEO and birth date',
+  description:
+    'Approximation: only about 100 S&P 500 members have a USD market cap on Wikidata, and some are stale. ' +
+    'For each company the preferred (else most recent) measurement taken within `max_age_days` is used; each item carries its `as_of` date. ' +
+    'Companies without a recent measurement are not ranked, so a large company with stale data can be missing. Takes a few seconds (two Wikidata queries).',
+  querystring: {
+    type: 'object',
+    properties: {
+      limit: { type: 'integer', minimum: 1, maximum: 50, default: 10 },
+      max_age_days: { type: 'integer', minimum: 1, maximum: 3650, default: 365, description: 'Ignore market caps measured earlier than this many days ago' },
+    },
+  },
+  response: {
     200: {
       type: 'object',
       required: ['items'],
       properties: {
         items: {
           type: 'array',
+          description: 'Biggest first',
           items: {
             type: 'object',
-            required: ['id', 'name', 'ceo'],
-            properties: { id: { type: 'string', examples: ['Q312'] }, name: { type: 'string', nullable: true, examples: ['Apple Inc.'] }, ceo: ceoSchema },
+            required: ['id', 'name', 'ceo', 'market_cap'],
+            properties: {
+              ...companyProps,
+              market_cap: {
+                type: 'object',
+                required: ['amount', 'currency', 'as_of'],
+                properties: { amount: { type: 'number', examples: [5177000000000] }, currency: { type: 'string', enum: ['USD'] }, as_of: { type: 'string', examples: ['2026-11-14'] } },
+              },
+            },
           },
         },
       },
@@ -67,7 +98,8 @@ const listSchema = {
 
 const HTTP_CODES: Record<number, string> = { 400: 'bad_request', 404: 'not_found', 405: 'method_not_allowed', 413: 'payload_too_large', 502: 'upstream_error' }
 
-export async function buildApp(opts: { logger?: boolean; runQuery?: RunQuery } = {}) {
+export async function buildApp(opts: { logger?: boolean; runQuery?: RunQuery; now?: () => Date } = {}) {
+  const now = opts.now ?? (() => new Date())
   const runQuery =
     opts.runQuery ?? sparqlClient({ userAgent: process.env.WIKIDATA_USER_AGENT, timeoutMs: Number(process.env.WIKIDATA_TIMEOUT_MS ?? 20000) })
   const app = Fastify({ logger: opts.logger ?? false, requestIdHeader: 'x-request-id', genReqId: () => randomUUID() })
@@ -97,6 +129,18 @@ export async function buildApp(opts: { logger?: boolean; runQuery?: RunQuery } =
   app.get<{ Querystring: { ids: string } }>('/companies', { schema: listSchema }, async (req) => {
     const ids = [...new Set(req.query.ids.split(','))]
     return { items: toCompanies(await runQuery(buildQuery(ids)), ids) }
+  })
+  app.get<{ Querystring: { limit: number; max_age_days: number } }>('/companies/top', { schema: topSchema }, async (req) => {
+    const since = new Date(now().getTime() - req.query.max_age_days * 86_400_000)
+    const caps = pickMarketCaps(await runQuery(buildTopQuery(since))).slice(0, req.query.limit)
+    if (!caps.length) return { items: [] }
+    const ids = caps.map((c) => c.id)
+    const companies = toCompanies(await runQuery(buildQuery(ids)), ids) // 2nd call needs the ids of the 1st
+    const items: TopCompany[] = companies.map((c) => {
+      const { id, ...market_cap } = caps.find((m) => m.id === c.id)!
+      return { ...c, market_cap }
+    })
+    return { items }
   })
 
   return app

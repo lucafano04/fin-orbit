@@ -14,8 +14,15 @@ export interface Company {
   ceo: Ceo | null
 }
 
+export interface MarketCap {
+  amount: number
+  currency: 'USD'
+  as_of: string // YYYY-MM-DD of the Wikidata measurement
+}
+export type TopCompany = Company & { market_cap: MarketCap }
+
 type Cell = { value: string }
-export type Binding = Partial<Record<'c' | 'cLabel' | 'ceo' | 'ceoLabel' | 'rank' | 'start' | 'dob' | 'prec', Cell>>
+export type Binding = Partial<Record<'c' | 'cLabel' | 'ceo' | 'ceoLabel' | 'rank' | 'start' | 'dob' | 'prec' | 'amount' | 'when', Cell>>
 export type RunQuery = (sparql: string) => Promise<Binding[]>
 
 export class UpstreamError extends Error {
@@ -43,6 +50,21 @@ export function buildQuery(ids: string[]): string {
     OPTIONAL { ?ceo p:P569/psv:P569 ?v . ?v wikibase:timeValue ?dob ; wikibase:timePrecision ?prec . }
   }
   SERVICE wikibase:label { bd:serviceParam wikibase:language "en,mul,it,fr,de,es". }
+}`
+}
+
+// Current S&P 500 members (P361 -> Q242345, membership not ended) with their dated USD market-cap statements (P2226, unit Q4917)
+// measured since `since`. Real-data findings (2026-11-27): only ~100 members have a USD market cap on Wikidata, each with many
+// historical statements and some stale or bogus ones (U.S. Bancorp: 1.5T in 2021), hence the date filter; ranking is done in pickMarketCaps.
+export function buildTopQuery(since: Date): string {
+  const iso = `${since.toISOString().slice(0, 10)}T00:00:00Z` // built from a Date, never from user text
+  return `SELECT ?c ?amount ?when ?rank WHERE {
+  ?c p:P361 ?m . ?m ps:P361 wd:Q242345 .
+  FILTER NOT EXISTS { ?m pq:P582 ?mEnd }
+  ?c p:P2226 ?st . ?st wikibase:rank ?rank ; psv:P2226 ?v ; pq:P585 ?when .
+  ?v wikibase:quantityAmount ?amount ; wikibase:quantityUnit wd:Q4917 .
+  FILTER (?rank != wikibase:DeprecatedRank)
+  FILTER (?when >= "${iso}"^^xsd:dateTime)
 }`
 }
 
@@ -92,6 +114,18 @@ export function pickCeo(rows: Binding[]): Ceo | null {
     birth_date: precision === 'day' && dates.size === 1 ? [...dates][0] : null,
     birth_date_precision: precision,
   }
+}
+
+// One market cap per company (a `preferred` statement wins, else the most recent), biggest first.
+export function pickMarketCaps(rows: Binding[]): ({ id: string } & MarketCap)[] {
+  const byCompany = new Map<string, Binding[]>()
+  for (const r of rows) if (r.c && r.amount && r.when) byCompany.set(qidOf(r.c.value), [...(byCompany.get(qidOf(r.c.value)) ?? []), r])
+  const caps = [...byCompany].map(([id, group]) => {
+    const preferred = group.filter((r) => r.rank?.value.endsWith('PreferredRank'))
+    const best = [...(preferred.length ? preferred : group)].sort((a, b) => b.when!.value.localeCompare(a.when!.value))[0]
+    return { id, amount: Number(best.amount!.value), currency: 'USD' as const, as_of: best.when!.value.slice(0, 10) }
+  })
+  return caps.filter((c) => Number.isFinite(c.amount)).sort((a, b) => b.amount - a.amount)
 }
 
 // Keeps the order of `ids`; ids that are not a business on Wikidata are simply absent (the query filters them out).

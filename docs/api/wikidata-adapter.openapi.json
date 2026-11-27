@@ -171,6 +171,207 @@
           }
         }
       }
+    },
+    "/companies/top": {
+      "get": {
+        "summary": "Top S&P 500 companies by market cap according to Wikidata, with current CEO and birth date",
+        "description": "Approximation: only about 100 S&P 500 members have a USD market cap on Wikidata, and some are stale. For each company the preferred (else most recent) measurement taken within `max_age_days` is used; each item carries its `as_of` date. Companies without a recent measurement are not ranked, so a large company with stale data can be missing. Takes a few seconds (two Wikidata queries).",
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 10
+            },
+            "in": "query",
+            "name": "limit",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 3650,
+              "default": 365
+            },
+            "in": "query",
+            "name": "max_age_days",
+            "required": false,
+            "description": "Ignore market caps measured earlier than this many days ago"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "description": "Biggest first",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "name",
+                          "ceo",
+                          "market_cap"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "example": "Q312"
+                          },
+                          "name": {
+                            "type": "string",
+                            "nullable": true,
+                            "example": "Apple Inc."
+                          },
+                          "ceo": {
+                            "type": "object",
+                            "nullable": true,
+                            "description": "Current CEO, null when Wikidata has none",
+                            "required": [
+                              "id",
+                              "name",
+                              "birth_date",
+                              "birth_date_precision"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "example": "Q265852"
+                              },
+                              "name": {
+                                "type": "string",
+                                "nullable": true,
+                                "description": "null when the CEO has no label in the languages we ask for"
+                              },
+                              "birth_date": {
+                                "type": "string",
+                                "nullable": true,
+                                "description": "YYYY-MM-DD, only when the exact day is known and unambiguous (needed for the zodiac sign)"
+                              },
+                              "birth_date_precision": {
+                                "type": "string",
+                                "nullable": true,
+                                "enum": [
+                                  "day",
+                                  "month",
+                                  "year",
+                                  null
+                                ]
+                              }
+                            }
+                          },
+                          "market_cap": {
+                            "type": "object",
+                            "required": [
+                              "amount",
+                              "currency",
+                              "as_of"
+                            ],
+                            "properties": {
+                              "amount": {
+                                "type": "number",
+                                "example": 5177000000000
+                              },
+                              "currency": {
+                                "type": "string",
+                                "enum": [
+                                  "USD"
+                                ]
+                              },
+                              "as_of": {
+                                "type": "string",
+                                "example": "2026-11-14"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message",
+                        "request_id"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "request_id": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message",
+                        "request_id"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "request_id": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     }
   }
 }

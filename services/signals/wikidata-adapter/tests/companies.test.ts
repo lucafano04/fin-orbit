@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { buildApp } from '../src/app.ts'
-import { buildQuery, pickCeo, toCompanies, UpstreamError, type Binding } from '../src/wikidata.ts'
+import { buildQuery, buildTopQuery, pickCeo, pickMarketCaps, toCompanies, UpstreamError, type Binding } from '../src/wikidata.ts'
 
 const E = 'http://www.wikidata.org/entity/'
 const cell = (value: string) => ({ value })
@@ -77,6 +77,80 @@ describe('toCompanies / buildQuery', () => {
   it('only interpolates valid QIDs', () => {
     expect(buildQuery(['Q312', 'Q2283'])).toContain('VALUES ?c { wd:Q312 wd:Q2283 }')
     for (const bad of [['Q1} UNION {'], ['q1'], ['Q0'], []]) expect(() => buildQuery(bad)).toThrow()
+  })
+})
+
+// A market-cap row as returned by the top query.
+const cap = (c: string, amount: number, when: string, rank: 'Normal' | 'Preferred' = 'Normal'): Binding => ({
+  c: cell(E + c), amount: cell(String(amount)), when: cell(`${when}T00:00:00Z`), rank: cell(`http://wikiba.se/ontology#${rank}Rank`),
+})
+
+describe('pickMarketCaps / buildTopQuery', () => {
+  it('a preferred statement wins over a more recent normal one (Nvidia), else the most recent; biggest first', () => {
+    const caps = pickMarketCaps([
+      cap('Q182477', 3932e9, '2026-11-14'), cap('Q182477', 3031e9, '2026-11-10', 'Preferred'),
+      cap('Q312', 4000e9, '2026-10-01'), cap('Q312', 5177e9, '2026-11-14'),
+      cap('Q2283', 3890e9, '2026-11-14'),
+    ])
+    expect(caps.map((c) => [c.id, c.amount, c.as_of])).toEqual([['Q312', 5177e9, '2026-11-14'], ['Q2283', 3890e9, '2026-11-14'], ['Q182477', 3031e9, '2026-11-10']])
+    expect(caps[0].currency).toBe('USD')
+  })
+
+  it('ignores rows without amount or date', () => {
+    expect(pickMarketCaps([{ c: cell(E + 'Q1') }, { c: cell(E + 'Q2'), amount: cell('1e12') }, cap('Q3', NaN, '2026-01-01')])).toEqual([])
+  })
+
+  it('builds the query from a Date: current members only, USD, dated, not deprecated', () => {
+    const q = buildTopQuery(new Date('2025-11-27T15:00:00Z'))
+    expect(q).toContain('"2025-11-27T00:00:00Z"^^xsd:dateTime')
+    for (const part of ['wd:Q242345', 'wd:Q4917', 'pq:P585', 'DeprecatedRank', 'FILTER NOT EXISTS { ?m pq:P582 ?mEnd }']) expect(q).toContain(part)
+  })
+})
+
+describe('api /companies/top', () => {
+  const queries: string[] = []
+  let app: Awaited<ReturnType<typeof buildApp>>
+  const apple = row('Q312', 'Apple Inc.', { id: 'Q106028933', label: 'John Ternus', dob: '1975-05-19T00:00:00Z', prec: 11 })
+  const msft = row('Q2283', 'Microsoft', { id: 'Q7426870', label: 'Satya Nadella', dob: '1967-08-19T00:00:00Z', prec: 11 })
+  let capRows: Binding[]
+
+  beforeAll(async () => {
+    app = await buildApp({
+      now: () => new Date('2026-11-27T10:00:00Z'),
+      runQuery: async (q) => (queries.push(q), q.includes('P2226') ? capRows : [msft, apple]), // company rows deliberately out of order
+    })
+    await app.ready()
+  })
+
+  it('ranks by market cap, adds market_cap, keeps the ranking order and asks only for fresh data', async () => {
+    capRows = [cap('Q2283', 3890e9, '2026-11-14'), cap('Q312', 5177e9, '2026-11-14'), cap('Q739084', 1587e9, '2021-07-17')]
+    const r = await app.inject({ url: '/companies/top?limit=2&max_age_days=30' })
+    expect(r.statusCode).toBe(200)
+    expect(r.json().items.map((c: { id: string; market_cap: { amount: number } }) => [c.id, c.market_cap.amount])).toEqual([['Q312', 5177e9], ['Q2283', 3890e9]])
+    expect(r.json().items[0]).toEqual({
+      id: 'Q312', name: 'Apple Inc.', ceo: { id: 'Q106028933', name: 'John Ternus', birth_date: '1975-05-19', birth_date_precision: 'day' },
+      market_cap: { amount: 5177e9, currency: 'USD', as_of: '2026-11-14' },
+    })
+    expect(queries.at(-2)).toContain('"2026-10-28T00:00:00Z"^^xsd:dateTime') // 30 days before the injected now
+    expect(queries.at(-1)).toContain('VALUES ?c { wd:Q312 wd:Q2283 }')
+  })
+
+  it('defaults to 10 items / 365 days', async () => {
+    capRows = Array.from({ length: 12 }, (_, i) => cap(`Q${100 + i}`, (50 - i) * 1e9, '2026-11-01'))
+    await app.inject({ url: '/companies/top' })
+    expect(queries.at(-1)!.match(/wd:Q\d+/g)).toHaveLength(10 + 1) // 10 ids + the Q4830453 business class
+    expect(queries.at(-2)).toContain('"2025-11-27T00:00:00Z"^^xsd:dateTime')
+  })
+
+  it('no fresh data -> empty list, no second query', async () => {
+    capRows = []
+    const before = queries.length
+    expect((await app.inject({ url: '/companies/top' })).json()).toEqual({ items: [] })
+    expect(queries.length - before).toBe(1)
+  })
+
+  it.each([['limit=0'], ['limit=51'], ['limit=x'], ['max_age_days=0'], ['max_age_days=99999']])('422 for %s', async (qs) => {
+    expect((await app.inject({ url: `/companies/top?${qs}` })).statusCode).toBe(422)
   })
 })
 
