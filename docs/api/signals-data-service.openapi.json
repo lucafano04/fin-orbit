@@ -1,0 +1,714 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "signals-data-service",
+    "version": "0.1.0",
+    "description": "Data service of the Signals area: PostgreSQL cache of horoscopes and final signals."
+  },
+  "components": {
+    "schemas": {}
+  },
+  "paths": {
+    "/horoscopes/{sign}/{date}": {
+      "get": {
+        "summary": "Cached horoscope of a sign for a day",
+        "description": "404 `not_found` on a cache miss: the PCS then asks the horoscope-adapter and stores the result with PUT.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "aries",
+                "taurus",
+                "gemini",
+                "cancer",
+                "leo",
+                "virgo",
+                "libra",
+                "scorpio",
+                "sagittarius",
+                "capricorn",
+                "aquarius",
+                "pisces"
+              ]
+            },
+            "example": "aries",
+            "in": "path",
+            "name": "sign",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "example": "2026-11-27",
+            "in": "path",
+            "name": "date",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "sign",
+                    "date",
+                    "text",
+                    "fetched_at"
+                  ],
+                  "properties": {
+                    "sign": {
+                      "type": "string",
+                      "enum": [
+                        "aries",
+                        "taurus",
+                        "gemini",
+                        "cancer",
+                        "leo",
+                        "virgo",
+                        "libra",
+                        "scorpio",
+                        "sagittarius",
+                        "capricorn",
+                        "aquarius",
+                        "pisces"
+                      ],
+                      "example": "aries"
+                    },
+                    "date": {
+                      "type": "string",
+                      "format": "date",
+                      "example": "2026-11-27"
+                    },
+                    "text": {
+                      "type": "string"
+                    },
+                    "fetched_at": {
+                      "type": "string",
+                      "example": "2026-11-27T10:00:00.000Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message",
+                        "request_id"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "request_id": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message",
+                        "request_id"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "request_id": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Store (or overwrite) the horoscope of a sign for a day",
+        "description": "Idempotent upsert, always 200. `date` is the day the source dated the text with.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "text"
+                ],
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 20000,
+                    "pattern": "\\S"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "aries",
+                "taurus",
+                "gemini",
+                "cancer",
+                "leo",
+                "virgo",
+                "libra",
+                "scorpio",
+                "sagittarius",
+                "capricorn",
+                "aquarius",
+                "pisces"
+              ]
+            },
+            "example": "aries",
+            "in": "path",
+            "name": "sign",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "example": "2026-11-27",
+            "in": "path",
+            "name": "date",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "sign",
+                    "date",
+                    "text",
+                    "fetched_at"
+                  ],
+                  "properties": {
+                    "sign": {
+                      "type": "string",
+                      "enum": [
+                        "aries",
+                        "taurus",
+                        "gemini",
+                        "cancer",
+                        "leo",
+                        "virgo",
+                        "libra",
+                        "scorpio",
+                        "sagittarius",
+                        "capricorn",
+                        "aquarius",
+                        "pisces"
+                      ],
+                      "example": "aries"
+                    },
+                    "date": {
+                      "type": "string",
+                      "format": "date",
+                      "example": "2026-11-27"
+                    },
+                    "text": {
+                      "type": "string"
+                    },
+                    "fetched_at": {
+                      "type": "string",
+                      "example": "2026-11-27T10:00:00.000Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message",
+                        "request_id"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "request_id": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/signals/{company_id}/{date}": {
+      "get": {
+        "summary": "Cached final signal of a company for a day",
+        "description": "404 `not_found` on a cache miss: the PCS then computes the signal and stores it with PUT.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^Q[1-9][0-9]{0,9}$"
+            },
+            "example": "Q312",
+            "in": "path",
+            "name": "company_id",
+            "required": true,
+            "description": "Wikidata QID"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "example": "2026-11-27",
+            "in": "path",
+            "name": "date",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "company_id",
+                    "date",
+                    "ceo_id",
+                    "ceo_name",
+                    "sign",
+                    "horoscope_date",
+                    "score",
+                    "signal",
+                    "computed_at"
+                  ],
+                  "properties": {
+                    "company_id": {
+                      "type": "string",
+                      "pattern": "^Q[1-9][0-9]{0,9}$",
+                      "description": "Wikidata QID",
+                      "example": "Q312"
+                    },
+                    "date": {
+                      "type": "string",
+                      "format": "date",
+                      "example": "2026-11-27"
+                    },
+                    "ceo_id": {
+                      "type": "string",
+                      "pattern": "^Q[1-9][0-9]{0,9}$",
+                      "description": "Wikidata QID of the CEO"
+                    },
+                    "ceo_name": {
+                      "type": "string",
+                      "nullable": true,
+                      "maxLength": 200
+                    },
+                    "sign": {
+                      "type": "string",
+                      "enum": [
+                        "aries",
+                        "taurus",
+                        "gemini",
+                        "cancer",
+                        "leo",
+                        "virgo",
+                        "libra",
+                        "scorpio",
+                        "sagittarius",
+                        "capricorn",
+                        "aquarius",
+                        "pisces"
+                      ],
+                      "example": "aries"
+                    },
+                    "horoscope_date": {
+                      "type": "string",
+                      "format": "date",
+                      "description": "Day of the horoscope that was analysed",
+                      "example": "2026-11-27"
+                    },
+                    "score": {
+                      "type": "number",
+                      "minimum": -1,
+                      "maximum": 1
+                    },
+                    "signal": {
+                      "type": "string",
+                      "enum": [
+                        "buy",
+                        "hold",
+                        "sell"
+                      ]
+                    },
+                    "computed_at": {
+                      "type": "string",
+                      "example": "2026-11-27T10:00:00.000Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message",
+                        "request_id"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "request_id": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message",
+                        "request_id"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "request_id": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Store (or overwrite) the final signal of a company for a day",
+        "description": "Idempotent upsert, always 200.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "ceo_id",
+                  "sign",
+                  "horoscope_date",
+                  "score",
+                  "signal"
+                ],
+                "properties": {
+                  "ceo_id": {
+                    "type": "string",
+                    "pattern": "^Q[1-9][0-9]{0,9}$",
+                    "description": "Wikidata QID of the CEO"
+                  },
+                  "ceo_name": {
+                    "type": "string",
+                    "nullable": true,
+                    "maxLength": 200
+                  },
+                  "sign": {
+                    "type": "string",
+                    "enum": [
+                      "aries",
+                      "taurus",
+                      "gemini",
+                      "cancer",
+                      "leo",
+                      "virgo",
+                      "libra",
+                      "scorpio",
+                      "sagittarius",
+                      "capricorn",
+                      "aquarius",
+                      "pisces"
+                    ],
+                    "example": "aries"
+                  },
+                  "horoscope_date": {
+                    "type": "string",
+                    "format": "date",
+                    "description": "Day of the horoscope that was analysed",
+                    "example": "2026-11-27"
+                  },
+                  "score": {
+                    "type": "number",
+                    "minimum": -1,
+                    "maximum": 1
+                  },
+                  "signal": {
+                    "type": "string",
+                    "enum": [
+                      "buy",
+                      "hold",
+                      "sell"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^Q[1-9][0-9]{0,9}$"
+            },
+            "example": "Q312",
+            "in": "path",
+            "name": "company_id",
+            "required": true,
+            "description": "Wikidata QID"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "example": "2026-11-27",
+            "in": "path",
+            "name": "date",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "company_id",
+                    "date",
+                    "ceo_id",
+                    "ceo_name",
+                    "sign",
+                    "horoscope_date",
+                    "score",
+                    "signal",
+                    "computed_at"
+                  ],
+                  "properties": {
+                    "company_id": {
+                      "type": "string",
+                      "pattern": "^Q[1-9][0-9]{0,9}$",
+                      "description": "Wikidata QID",
+                      "example": "Q312"
+                    },
+                    "date": {
+                      "type": "string",
+                      "format": "date",
+                      "example": "2026-11-27"
+                    },
+                    "ceo_id": {
+                      "type": "string",
+                      "pattern": "^Q[1-9][0-9]{0,9}$",
+                      "description": "Wikidata QID of the CEO"
+                    },
+                    "ceo_name": {
+                      "type": "string",
+                      "nullable": true,
+                      "maxLength": 200
+                    },
+                    "sign": {
+                      "type": "string",
+                      "enum": [
+                        "aries",
+                        "taurus",
+                        "gemini",
+                        "cancer",
+                        "leo",
+                        "virgo",
+                        "libra",
+                        "scorpio",
+                        "sagittarius",
+                        "capricorn",
+                        "aquarius",
+                        "pisces"
+                      ],
+                      "example": "aries"
+                    },
+                    "horoscope_date": {
+                      "type": "string",
+                      "format": "date",
+                      "description": "Day of the horoscope that was analysed",
+                      "example": "2026-11-27"
+                    },
+                    "score": {
+                      "type": "number",
+                      "minimum": -1,
+                      "maximum": 1
+                    },
+                    "signal": {
+                      "type": "string",
+                      "enum": [
+                        "buy",
+                        "hold",
+                        "sell"
+                      ]
+                    },
+                    "computed_at": {
+                      "type": "string",
+                      "example": "2026-11-27T10:00:00.000Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message",
+                        "request_id"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "request_id": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
