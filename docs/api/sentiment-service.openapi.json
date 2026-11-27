@@ -1,0 +1,104 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "sentiment-service",
+    "version": "0.1.0",
+    "description": "Business Logic service of the Signals area. Fictional, not financial advice."
+  },
+  "components": {
+    "schemas": {}
+  },
+  "paths": {
+    "/analyze": {
+      "post": {
+        "summary": "Sentiment of an English text and the resulting fictional signal (not financial advice)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "text"
+                ],
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 5000,
+                    "pattern": "\\S",
+                    "example": "A great day for new beginnings."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "score",
+                    "signal"
+                  ],
+                  "properties": {
+                    "score": {
+                      "type": "number",
+                      "description": "Mean VADER compound score per sentence, -1 (very negative) to 1 (very positive)"
+                    },
+                    "signal": {
+                      "type": "string",
+                      "enum": [
+                        "buy",
+                        "hold",
+                        "sell"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message",
+                        "request_id"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "request_id": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
