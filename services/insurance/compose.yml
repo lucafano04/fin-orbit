@@ -1,6 +1,6 @@
 services:
   insurance-pcs:
-    build: ./services/insurance/insurance-pcs
+    build: ./insurance-pcs
     profiles: ["insurance"]
     ports:
       - "8100:8100"
