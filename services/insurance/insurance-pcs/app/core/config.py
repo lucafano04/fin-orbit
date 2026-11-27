@@ -1,0 +1,14 @@
+from pydantic_settings import BaseSettings
+
+
+class Settings(BaseSettings):
+    data_service_url: str = "http://localhost:8102"
+    esa_adapter_url: str = "http://localhost:8101"
+    nasa_adapter_url: str = "http://localhost:8105"
+    http_timeout_seconds: float = 15.0
+    cache_ttl_hours: int = 24
+
+    model_config = {"env_prefix": "", "extra": "ignore"}
+
+
+settings = Settings()
