@@ -1,0 +1,176 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "wikidata-adapter",
+    "version": "0.1.0",
+    "description": "Adapter service of the Signals area: Wikidata -> normalised company/CEO JSON."
+  },
+  "components": {
+    "schemas": {}
+  },
+  "paths": {
+    "/companies": {
+      "get": {
+        "summary": "Companies (by Wikidata QID) with their current CEO and the CEO birth date",
+        "description": "Ids that are not a business on Wikidata are omitted. Order follows `ids`.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^Q[1-9][0-9]{0,9}(,Q[1-9][0-9]{0,9}){0,24}$"
+            },
+            "example": "Q312,Q2283",
+            "in": "query",
+            "name": "ids",
+            "required": true,
+            "description": "Comma-separated QIDs, max 25"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "name",
+                          "ceo"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "example": "Q312"
+                          },
+                          "name": {
+                            "type": "string",
+                            "nullable": true,
+                            "example": "Apple Inc."
+                          },
+                          "ceo": {
+                            "type": "object",
+                            "nullable": true,
+                            "description": "Current CEO, null when Wikidata has none",
+                            "required": [
+                              "id",
+                              "name",
+                              "birth_date",
+                              "birth_date_precision"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "example": "Q265852"
+                              },
+                              "name": {
+                                "type": "string",
+                                "nullable": true,
+                                "description": "null when the CEO has no label in the languages we ask for"
+                              },
+                              "birth_date": {
+                                "type": "string",
+                                "nullable": true,
+                                "description": "YYYY-MM-DD, only when the exact day is known and unambiguous (needed for the zodiac sign)"
+                              },
+                              "birth_date_precision": {
+                                "type": "string",
+                                "nullable": true,
+                                "enum": [
+                                  "day",
+                                  "month",
+                                  "year",
+                                  null
+                                ]
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message",
+                        "request_id"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "request_id": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message",
+                        "request_id"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "request_id": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
