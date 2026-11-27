@@ -1,14 +1,70 @@
 from datetime import date, datetime, timezone
 from typing import Optional
+import logging
+import time
 
 import httpx
 
 from app.core.config import NASA_API_KEY, NASA_FEED_URL, UPSTREAM_TIMEOUT_SECONDS
 from app.schemas.neo import CloseApproachObject
 
+logger = logging.getLogger(__name__)
+_blocked_until: float = 0.0
+DEFAULT_COOLDOWN_SECONDS = 60
+
+rate_limit_status: dict[str, int | None] = {
+    "limit": None,
+    "remaining": None,
+}
 
 class UpstreamError(Exception):
     pass
+
+class RateLimitError(Exception):
+    def __init__(self, retry_after: int):
+        self.retry_after = retry_after
+        super().__init__(f"NASA API rate limit reached. Retry after {retry_after}s.")
+
+
+def _check_rate_limit_block() -> None:
+    remaining = int(_blocked_until - time.monotonic())
+    if remaining > 0:
+        raise RateLimitError(retry_after=remaining)
+
+
+def _update_rate_limit_state(resp) -> None:
+    global _blocked_until
+
+    limit_hdr = resp.headers.get("X-RateLimit-Limit")
+    remaining_hdr = resp.headers.get("X-RateLimit-Remaining")
+
+    if limit_hdr and limit_hdr.isdigit():
+        rate_limit_status["limit"] = int(limit_hdr)
+    if remaining_hdr and remaining_hdr.isdigit():
+        rate_limit_status["remaining"] = int(remaining_hdr)
+
+    if resp.status_code == 429:
+        retry_after = int(resp.headers.get("Retry-After", DEFAULT_COOLDOWN_SECONDS))
+        _blocked_until = time.monotonic() + retry_after
+        logger.warning("NASA API returned 429. Cooling down for %ds.", retry_after)
+        raise RateLimitError(retry_after=retry_after)
+
+    rem = rate_limit_status["remaining"]
+    if rem is not None and rem < 50:
+        logger.warning(
+            "NASA API rate limit low: %d/%s remaining (rolling 1h window). Timestamp: %s",
+            rem,
+            rate_limit_status["limit"],
+            datetime.now(timezone.utc),
+        )
+
+
+def get_rate_limit_status() -> dict[str, int | None]:
+    return {
+        "limit": rate_limit_status["limit"],
+        "remaining": rate_limit_status["remaining"],
+        "blocked_for_seconds": max(0, int(_blocked_until - time.monotonic())),
+    }
 
 
 def _to_float(value) -> Optional[float]:
@@ -76,8 +132,10 @@ async def fetch_close_approaches(
         "api_key": NASA_API_KEY,
     }
     try:
+        _check_rate_limit_block()
         async with httpx.AsyncClient(timeout=UPSTREAM_TIMEOUT_SECONDS) as client:
             resp = await client.get(NASA_FEED_URL, params=params)
+            _update_rate_limit_state(resp)
             resp.raise_for_status()
             data = resp.json()
     except (httpx.HTTPError, ValueError) as exc:

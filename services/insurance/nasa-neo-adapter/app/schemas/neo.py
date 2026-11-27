@@ -26,6 +26,12 @@ class CloseApproachesResponse(BaseModel):
     items: list[CloseApproachObject]
 
 
+class RateLimitStatusResponse(BaseModel):
+    limit: Optional[int] = None
+    remaining: Optional[int] = None
+    blocked_for_seconds: int = 0
+
+
 class ErrorDetail(BaseModel):
     code: str = Field(examples=["upstream_error"])
     message: str = Field(examples=["Failed to fetch NASA NeoWs feed"])

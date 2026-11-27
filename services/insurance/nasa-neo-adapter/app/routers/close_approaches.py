@@ -5,8 +5,8 @@ from uuid import uuid4
 from fastapi import APIRouter, Query, Request
 from fastapi.responses import JSONResponse
 
-from app.schemas.neo import CloseApproachesResponse, ErrorResponse
-from app.services.nasa_client import UpstreamError, fetch_close_approaches
+from app.schemas.neo import CloseApproachesResponse, RateLimitStatusResponse, ErrorResponse
+from app.services.nasa_client import RateLimitError, UpstreamError, fetch_close_approaches, get_rate_limit_status
 
 router = APIRouter(tags=["NASA NEO"])
 
@@ -16,6 +16,7 @@ router = APIRouter(tags=["NASA NEO"])
     response_model=CloseApproachesResponse,
     responses={
         422: {"model": ErrorResponse, "description": "Invalid date range (max 7 days)"},
+        429: {"model": ErrorResponse, "description": "NASA NeoWs rate limit reached"},
         502: {"model": ErrorResponse, "description": "NASA NeoWs upstream failure"},
     },
 )
@@ -44,6 +45,18 @@ async def get_close_approaches(
 
     try:
         objects = await fetch_close_approaches(start_date, effective_end)
+    except RateLimitError as e:
+        return JSONResponse(
+            status_code=429,
+            headers={"Retry-After": str(e.retry_after)},
+            content={
+                "error": {
+                    "code": "upstream_rate_limit_reached",
+                    "message": str(e),
+                    "request_id": request_id,
+                }
+            },
+        )
     except UpstreamError:
         return JSONResponse(
             status_code=502,
@@ -63,3 +76,11 @@ async def get_close_approaches(
         total=len(objects),
         items=objects,
     )
+
+
+@router.get(
+    "/rate-limit-status",
+    response_model=RateLimitStatusResponse,
+)
+def get_rate_limit_status_endpoint():
+    return get_rate_limit_status()
