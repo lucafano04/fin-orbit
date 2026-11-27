@@ -1,29 +1,13 @@
 // Wikidata adapter core: SPARQL query, client, and normalisation into our own JSON.
 // Stateless (no cache): caching is the job of the area's data service (calling rule 6).
 
-export type DatePrecision = 'day' | 'month' | 'year'
-export interface Ceo {
-  id: string
-  name: string | null
-  birth_date: string | null // YYYY-MM-DD, only when Wikidata knows the exact day
-  birth_date_precision: DatePrecision | null
-}
-export interface Company {
-  id: string
-  name: string | null
-  ceo: Ceo | null
-}
-
-export interface MarketCap {
-  amount: number
-  currency: 'USD'
-  as_of: string // YYYY-MM-DD of the Wikidata measurement
-}
-export type TopCompany = Company & { market_cap: MarketCap }
-
-type Cell = { value: string }
-export type Binding = Partial<Record<'c' | 'cLabel' | 'ceo' | 'ceoLabel' | 'rank' | 'start' | 'dob' | 'prec' | 'amount' | 'when', Cell>>
-export type RunQuery = (sparql: string) => Promise<Binding[]>
+import type { Binding } from './types/binding.ts'
+import type { Ceo } from './types/ceo.ts'
+import type { Cell } from './types/cell.ts'
+import type { Company } from './types/company.ts'
+import type { DatePrecision } from './types/date-precision.ts'
+import type { MarketCap } from './types/market-cap.ts'
+import type { RunQuery } from './types/run-query.ts'
 
 export class UpstreamError extends Error {
   statusCode = 502

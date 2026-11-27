@@ -9,7 +9,9 @@ import { randomUUID } from 'node:crypto'
 import Fastify from 'fastify'
 import swagger from '@fastify/swagger'
 import swaggerUi from '@fastify/swagger-ui'
-import { sparqlClient, buildQuery, buildTopQuery, pickMarketCaps, toCompanies, type RunQuery, type TopCompany } from './wikidata.ts'
+import { sparqlClient, buildQuery, buildTopQuery, pickMarketCaps, toCompanies } from './wikidata.ts'
+import type { RunQuery } from './types/run-query.ts'
+import type { TopCompany } from './types/top-company.ts'
 
 const errorSchema = {
   type: 'object',

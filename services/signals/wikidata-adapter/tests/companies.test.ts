@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { buildApp } from '../src/app.ts'
-import { buildQuery, buildTopQuery, pickCeo, pickMarketCaps, toCompanies, UpstreamError, type Binding } from '../src/wikidata.ts'
+import { buildQuery, buildTopQuery, pickCeo, pickMarketCaps, toCompanies, UpstreamError } from '../src/wikidata.ts'
+import type { Binding } from '../src/types/binding.ts'
 
 const E = 'http://www.wikidata.org/entity/'
 const cell = (value: string) => ({ value })
