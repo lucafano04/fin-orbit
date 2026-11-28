@@ -1,7 +1,7 @@
 from datetime import date
 from typing import Any
 
-import httpx2 as httpx
+import httpx2
 from app.core.config import settings
 
 
@@ -16,13 +16,13 @@ class RateLimitError(Exception):
 
 
 async def fetch_esa_risk_list(request_id: str) -> list[dict[str, Any]]:
-    async with httpx.AsyncClient(timeout=settings.http_timeout_seconds) as client:
+    async with httpx2.AsyncClient(timeout=settings.http_timeout_seconds) as client:
         try:
             resp = await client.get(
                 f"{settings.esa_adapter_url}/risk-list",
                 headers={"X-Request-Id": request_id},
             )
-        except httpx.HTTPError as exc:
+        except httpx2.HTTPError as exc:
             raise UpstreamError(f"ESA adapter unreachable: {exc}") from exc
 
     if resp.status_code >= 400:
@@ -33,7 +33,7 @@ async def fetch_esa_risk_list(request_id: str) -> list[dict[str, Any]]:
 async def fetch_nasa_close_approaches(
     start_date: date, end_date: date, request_id: str
 ) -> list[dict[str, Any]]:
-    async with httpx.AsyncClient(timeout=settings.http_timeout_seconds) as client:
+    async with httpx2.AsyncClient(timeout=settings.http_timeout_seconds) as client:
         try:
             resp = await client.get(
                 f"{settings.nasa_adapter_url}/close-approaches",
@@ -43,7 +43,7 @@ async def fetch_nasa_close_approaches(
                 },
                 headers={"X-Request-Id": request_id},
             )
-        except httpx.HTTPError as exc:
+        except httpx2.HTTPError as exc:
             raise UpstreamError(f"NASA adapter unreachable: {exc}") from exc
 
     if resp.status_code == 429:

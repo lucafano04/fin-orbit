@@ -1,7 +1,7 @@
 from datetime import date
 from typing import Any
 
-import httpx2 as httpx
+import httpx2
 
 from app.core.config import settings
 
@@ -11,13 +11,13 @@ class DataServiceError(Exception):
 
 
 async def get_esa_cache(request_id: str) -> dict[str, Any] | None:
-    async with httpx.AsyncClient(timeout=settings.http_timeout_seconds) as client:
+    async with httpx2.AsyncClient(timeout=settings.http_timeout_seconds) as client:
         try:
             resp = await client.get(
                 f"{settings.data_service_url}/cache/esa-risk",
                 headers={"X-Request-Id": request_id},
             )
-        except httpx.HTTPError as exc:
+        except httpx2.HTTPError as exc:
             raise DataServiceError(f"Data service unreachable: {exc}") from exc
 
     if resp.status_code == 404:
@@ -30,14 +30,14 @@ async def get_esa_cache(request_id: str) -> dict[str, Any] | None:
 async def put_esa_cache(
     items: list[dict[str, Any]], request_id: str
 ) -> dict[str, Any]:
-    async with httpx.AsyncClient(timeout=settings.http_timeout_seconds) as client:
+    async with httpx2.AsyncClient(timeout=settings.http_timeout_seconds) as client:
         try:
             resp = await client.put(
                 f"{settings.data_service_url}/cache/esa-risk",
                 json={"items": items, "ttl_hours": settings.cache_ttl_hours},
                 headers={"X-Request-Id": request_id},
             )
-        except httpx.HTTPError as exc:
+        except httpx2.HTTPError as exc:
             raise DataServiceError(f"Data service unreachable: {exc}") from exc
 
     if resp.status_code >= 400:
@@ -48,7 +48,7 @@ async def put_esa_cache(
 async def get_nasa_cache(
     start_date: date, end_date: date, request_id: str
 ) -> dict[str, Any] | None:
-    async with httpx.AsyncClient(timeout=settings.http_timeout_seconds) as client:
+    async with httpx2.AsyncClient(timeout=settings.http_timeout_seconds) as client:
         try:
             resp = await client.get(
                 f"{settings.data_service_url}/cache/nasa-feed",
@@ -58,7 +58,7 @@ async def get_nasa_cache(
                 },
                 headers={"X-Request-Id": request_id},
             )
-        except httpx.HTTPError as exc:
+        except httpx2.HTTPError as exc:
             raise DataServiceError(f"Data service unreachable: {exc}") from exc
 
     if resp.status_code == 404:
@@ -74,7 +74,7 @@ async def put_nasa_cache(
     items: list[dict[str, Any]],
     request_id: str,
 ) -> dict[str, Any]:
-    async with httpx.AsyncClient(timeout=settings.http_timeout_seconds) as client:
+    async with httpx2.AsyncClient(timeout=settings.http_timeout_seconds) as client:
         try:
             resp = await client.put(
                 f"{settings.data_service_url}/cache/nasa-feed",
@@ -86,7 +86,7 @@ async def put_nasa_cache(
                 },
                 headers={"X-Request-Id": request_id},
             )
-        except httpx.HTTPError as exc:
+        except httpx2.HTTPError as exc:
             raise DataServiceError(f"Data service unreachable: {exc}") from exc
 
     if resp.status_code >= 400:
