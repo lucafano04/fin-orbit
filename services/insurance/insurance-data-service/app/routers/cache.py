@@ -61,11 +61,12 @@ def get_esa_cache(request: Request, db: Session = Depends(get_db)):
 @router.put("/esa-risk", response_model=EsaCacheResponse)
 def put_esa_cache(body: EsaCacheUpsert, db: Session = Depends(get_db)):
     now = datetime.now(timezone.utc)
+    items_payload = [item.model_dump(mode="json") for item in body.items]
     snap = EsaRiskSnapshot(
         fetched_at=now,
         expires_at=now + timedelta(hours=body.ttl_hours),
         total=len(body.items),
-        payload=body.items,
+        payload=items_payload,
     )
     db.add(snap)
     db.commit()
@@ -120,6 +121,7 @@ def get_nasa_cache(
 def put_nasa_cache(body: NasaCacheUpsert, db: Session = Depends(get_db)):
     now = datetime.now(timezone.utc)
     expires = now + timedelta(hours=body.ttl_hours)
+    items_payload = [item.model_dump(mode="json") for item in body.items]
 
     snap = db.scalars(
         select(NasaFeedSnapshot).where(
@@ -132,7 +134,7 @@ def put_nasa_cache(body: NasaCacheUpsert, db: Session = Depends(get_db)):
         snap.fetched_at = now
         snap.expires_at = expires
         snap.total = len(body.items)
-        snap.payload = body.items
+        snap.payload = items_payload
     else:
         snap = NasaFeedSnapshot(
             start_date=body.start_date,
@@ -140,7 +142,7 @@ def put_nasa_cache(body: NasaCacheUpsert, db: Session = Depends(get_db)):
             fetched_at=now,
             expires_at=expires,
             total=len(body.items),
-            payload=body.items,
+            payload=items_payload,
         )
         db.add(snap)
 

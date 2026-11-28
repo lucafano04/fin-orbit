@@ -42,7 +42,25 @@ def test_health(client):
 def test_esa_cache_miss_then_put_and_get(client):
     assert client.get("/cache/esa-risk").status_code == 404
 
-    payload = {"items": [{"designation": "2023 DW", "ip_cum": 0.001}], "ttl_hours": 24}
+    payload = {
+        "items": [
+            {
+                "designation": "65803",
+                "name": "Didymos",
+                "diameter_m": 1100.0,
+                "diameter_estimated": True,
+                "vi_max_at": "1988-10-30T06:42:12Z",
+                "impact_probability_max": 0.28064212,
+                "palermo_scale_max": 6.79,
+                "torino_scale": 9,
+                "velocity_km_s": 12.68,
+                "years_range": "1984-2077",
+                "impact_probability_cum": 0.7003451,
+                "palermo_scale_cum": 7.69,
+            }
+        ],
+        "ttl_hours": 24,
+    }
     put_resp = client.put("/cache/esa-risk", json=payload)
     assert put_resp.status_code == 200
     assert put_resp.json()["total"] == 1
@@ -50,7 +68,7 @@ def test_esa_cache_miss_then_put_and_get(client):
 
     get_resp = client.get("/cache/esa-risk")
     assert get_resp.status_code == 200
-    assert get_resp.json()["items"][0]["designation"] == "2023 DW"
+    assert get_resp.json()["items"][0]["designation"] == "65803"
 
 
 def test_nasa_cache_upsert_and_get(client):
@@ -62,7 +80,20 @@ def test_nasa_cache_upsert_and_get(client):
         json={
             "start_date": "2026-11-24",
             "end_date": "2026-11-26",
-            "items": [{"neo_id": "3542519"}],
+            "items": [
+                {
+                    "neo_id": "3542519",
+                    "name": "3542519 (2010 DU1)",
+                    "is_potentially_hazardous": True,
+                    "estimated_diameter_m_min": 241.30,
+                    "estimated_diameter_m_max": 539.56,
+                    "close_approach_at": "2026-11-24T10:30:00Z",
+                    "miss_distance_km": 27370848.64,
+                    "miss_distance_lunar": 71.17,
+                    "relative_velocity_km_s": 4.47,
+                    "orbiting_body": "Earth",
+                }
+            ],
         },
     )
     assert put_resp.status_code == 200
@@ -74,7 +105,32 @@ def test_nasa_cache_upsert_and_get(client):
         json={
             "start_date": "2026-11-24",
             "end_date": "2026-11-26",
-            "items": [{"neo_id": "3542519"}, {"neo_id": "9999999"}],
+            "items": [
+                {
+                    "neo_id": "3542519",
+                    "name": "3542519 (2010 DU1)",
+                    "is_potentially_hazardous": True,
+                    "estimated_diameter_m_min": 241.30,
+                    "estimated_diameter_m_max": 539.56,
+                    "close_approach_at": "2026-11-24T10:30:00Z",
+                    "miss_distance_km": 27370848.64,
+                    "miss_distance_lunar": 71.17,
+                    "relative_velocity_km_s": 4.47,
+                    "orbiting_body": "Earth",
+                },
+                {
+                    "neo_id": "9999999",
+                    "name": "9999999 (Test NEO)",
+                    "is_potentially_hazardous": False,
+                    "estimated_diameter_m_min": 50.0,
+                    "estimated_diameter_m_max": 120.0,
+                    "close_approach_at": "2026-11-26T15:00:00Z",
+                    "miss_distance_km": 50000000.0,
+                    "miss_distance_lunar": 130.0,
+                    "relative_velocity_km_s": 6.2,
+                    "orbiting_body": "Earth",
+                },
+            ],
         },
     )
     assert put_resp_2.status_code == 200
