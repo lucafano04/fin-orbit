@@ -1,4 +1,4 @@
-import httpx2 as httpx
+import httpx2
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials
 
@@ -28,7 +28,7 @@ async def login_telegram(payload: TelegramAuthPayload):
     )
     provider_user_id = str(claims["sub"])
 
-    async with httpx.AsyncClient() as client:
+    async with httpx2.AsyncClient() as client:
         resp = await client.post(
             f"{USER_DATA_SERVICE_URL}/users/find-or-create",
             json={
@@ -59,7 +59,7 @@ async def login_telegram(payload: TelegramAuthPayload):
 async def get_me(credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme)):
     claims = decode_jwt(credentials.credentials)
 
-    async with httpx.AsyncClient() as client:
+    async with httpx2.AsyncClient() as client:
         resp = await client.get(f"{USER_DATA_SERVICE_URL}/users/{claims['sub']}", timeout=5.0)
         if resp.status_code != 200:
             raise HTTPException(status_code=404, detail="User not found")
