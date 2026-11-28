@@ -3,7 +3,7 @@ from typing import Optional
 import logging
 import time
 
-import httpx
+import httpx2 as httpx
 
 from app.core.config import NASA_API_KEY, NASA_FEED_URL, UPSTREAM_TIMEOUT_SECONDS
 from app.schemas.neo import CloseApproachObject

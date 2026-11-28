@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 from typing import Optional
 
-import httpx
+import httpx2 as httpx
 
 from app.core.config import ESA_RISK_LIST_URL, UPSTREAM_TIMEOUT_SECONDS
 from app.schemas.neo import RiskObject
