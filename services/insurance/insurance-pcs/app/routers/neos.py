@@ -9,7 +9,7 @@ from app.schemas.neo import (
     NasaCloseApproachesResponse,
 )
 from app.schemas.error import ErrorResponse
-from app.services import neo_orchestrator
+from app.services import neo_adapter_client, neo_orchestrator
 
 router = APIRouter(prefix="/neos", tags=["NEOs"])
 
@@ -49,7 +49,7 @@ async def nasa_close_approaches(
             request_id=request_id,
             force_refresh=force_refresh,
         )
-    except neo_orchestrator.RateLimitError as e:
+    except neo_adapter_client.RateLimitError as e:
         return JSONResponse(
             status_code=429,
             headers={"Retry-After": str(e.retry_after)},
