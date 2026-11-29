@@ -54,11 +54,11 @@ def get_esa_cache(
     if not meta:
         return _not_found(request, "No ESA risk data cached")
 
-    stmt = select(EsaRiskObjectModel)
+    stmt = select(EsaRiskObjectModel.__table__)
     if designations:
         stmt = stmt.where(EsaRiskObjectModel.designation.in_(designations))
 
-    rows = db.scalars(stmt).all()
+    rows = db.execute(stmt).mappings().all()
     now = datetime.now(timezone.utc)
 
     return EsaCacheResponse(
