@@ -4,38 +4,6 @@ import math
 from app.schemas.premium import EsaCoverage, EsaCoverageResponse, EsaCoverageResponseItem, NasaCoverage, NasaCoverageResponse, NasaCoverageResponseItem
 from app.schemas.exceptions import PastDateError, InsuranceTypeError
 from app.core.config import settings
-from pydantic_settings import BaseSettings
-
-
-
-# class Settings(BaseSettings):
-#     inverse_betteridge_factor: float = 0.3
-#     min_premium_amount: float = 15.0
-#     fixed_annual_base_cost : float = 0.0001
-#     fixed_annual_base_spread: float = 0.0420
-#     fixed_annual_fee: float = 10.4
-#     default_currency: str = "EUR"
-#     catastrophic_Mt: float = 1e4
-#     fixed_excahnge_rate_for_NukaCola_to_EUR: float = 5
-#     annual_rate_for_state_bonds: float = 0.042
-#     coverage_type : dict[int, str] = {
-#         1: "person",
-#         2: "building",
-#         3: "event",
-#     }
-#     coverage_type_radius_constant : dict[int, float] = {
-#         1: 10,
-#         2: 15,
-#         3: 45,
-#     }
-#     model_config = {"env_prefix": "", "extra": "ignore"}
-    
-
-
-# settings = Settings()
-
-
-
 
 
 def _compute_megatonnes(velocity_km_s: float, diameter_m: float) -> float:
@@ -104,6 +72,7 @@ def _compute_premium_per_object(impact_probability: float, coverage_amount: floa
 
 
 
+# ---- ESA premium Calculation ---
 
 def compute_esa_total_premium(esa_objects: EsaCoverage) -> EsaCoverageResponse:
     """
@@ -207,7 +176,7 @@ def compute_esa_total_premium(esa_objects: EsaCoverage) -> EsaCoverageResponse:
     )
 
 
-# -- NASA Coverage Calculation ---
+# -- NASA Premium Calculation ---
 
 def _calculate_impact_probability_for_nasa_object(miss_distance_lunar: float, is_potentially_hazard: bool) -> float:
     """
@@ -309,85 +278,3 @@ def compute_nasa_total_premium(nasa_objects: NasaCoverage) -> NasaCoverageRespon
         duration_days=nasa_objects.duration_days,
         items=response_items
     )
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-class EsaInsuranceObject:
-    def __init__(self, designation: str, name: str, diameter_m: float, diameter_estimated: bool,
-                 vi_max_at: datetime, impact_probability_max: float, palermo_scale_max: float,
-                 torino_scale: int, velocity_km_s: float, years_range: str,
-                 impact_probability_cum: float, palermo_scale_cum: float,
-                 insurnce_type: str, coverage_amount: float, coverage_type: int):
-        self.designation = designation
-        self.name = name
-        self.diameter_m = diameter_m
-        self.diameter_estimated = diameter_estimated
-        self.vi_max_at = datetime.fromisoformat(vi_max_at)
-        self.impact_probability_max = impact_probability_max
-        self.palermo_scale_max = palermo_scale_max
-        self.torino_scale = torino_scale
-        self.velocity_km_s = velocity_km_s
-        self.years_range = years_range
-        self.impact_probability_cum = impact_probability_cum
-        self.palermo_scale_cum = palermo_scale_cum
-        self.insurnce_type = insurnce_type
-        self.coverage_amount = coverage_amount
-        self.coverage_type = coverage_type
-
-
-
-if __name__ == "__main__":
-    # Example usage
-    esa_objects = [
-        {
-            "designation": "2008JL3",
-            "name": None,
-            "diameter_m": 30,
-            "diameter_estimated": True,
-            "vi_max_at": "2027-05-01T09:05:00Z",
-            "impact_probability_max": 0.000166,
-            "palermo_scale_max": -2.1,
-            "torino_scale": 0,
-            "velocity_km_s": 14.01,
-            "years_range": "2027-2126",
-            "impact_probability_cum": 0.000184,
-            "palermo_scale_cum": -2.1,
-            "insurnce_type": "cum",
-            "coverage_amount": 1000000,
-            "coverage_type": 1
-        },
-        {
-            "designation": "2023VD3",
-            "name": None,
-            "diameter_m": 14,
-            "diameter_estimated": True,
-            "vi_max_at": "2034-11-08T17:08:00Z",
-            "impact_probability_max": 0.00235,
-            "palermo_scale_max": -2.61,
-            "torino_scale": 0,
-            "velocity_km_s": 21.01,
-            "years_range": "2034-2039",
-            "impact_probability_cum": 0.00235,
-            "palermo_scale_cum": -2.61,
-            "insurnce_type": "exact",
-            "coverage_amount": 10000,
-            "coverage_type": 3
-        }
-    ]
-
-    esa_objects = [EsaInsuranceObject(**obj) for obj in esa_objects]
-
-    total_premium = compute_esa_total_premium(esa_objects)
-    print(total_premium)
