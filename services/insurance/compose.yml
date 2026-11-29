@@ -12,6 +12,12 @@ services:
       - insurance-data-service
       - esa-neo-adapter
       - nasa-neo-adapter
+  
+  premium-service:
+    build: ./premium-service
+    profiles: ["insurance"]
+    ports:
+      - "8103:8103"
 
   esa-neo-adapter:
     build: ./esa-neo-adapter
