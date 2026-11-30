@@ -86,7 +86,7 @@ def test_esa_cache_hit(monkeypatch, client):
     assert body["stale"] is False
     assert body["total"] == 1
     assert body["items"][0]["designation"] == "65803"
-    get_cache.assert_awaited_once_with("req-esa-cache")
+    get_cache.assert_awaited_once_with("req-esa-cache", designations=[])
     fetch_esa.assert_not_awaited()
 
 
