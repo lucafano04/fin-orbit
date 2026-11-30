@@ -1,5 +1,6 @@
 // signals-data-service (Data layer, Signals area, port 8203): PostgreSQL cache of the horoscope of each sign
-// of the final signal of each company and of the market-cap ranking, one entry per day. It never calls external APIs: the PCS decides
+// of the final signal of each company and of the market-cap ranking, one entry per day, plus the favourite companies
+// of each user (their own data, keyed by the user uuid). It never calls external APIs: the PCS decides
 // on a miss (GET -> 404), fetches through the adapters, then stores (PUT). Not exposed by nginx.
 //   npm run dev        -> http://localhost:8203 (needs DATABASE_URL, e.g. postgresql://signals:<pw>@localhost:5432/signals)
 //   npm test           -> API tests on an in-memory store; set TEST_DATABASE_URL to also test the real SQL
@@ -134,6 +135,36 @@ const putTopSchema = {
   response: { 200: topOut, 422: errorSchema },
 } as const
 
+const userId = { type: 'string', format: 'uuid', description: 'User uuid given by auth-service', examples: ['550e8400-e29b-41d4-a716-446655440000'] } as const
+const favouriteOut = {
+  type: 'object',
+  required: ['company_id', 'company_name', 'added_at'],
+  properties: { company_id: companyId, company_name: { type: 'string', nullable: true, examples: ['Apple Inc.'] }, added_at: timestamp },
+} as const
+const favouriteParams = { type: 'object', required: ['user_id', 'company_id'], properties: { user_id: userId, company_id: companyId } } as const
+
+const listFavouritesSchema = {
+  summary: "A user's favourite companies, oldest first",
+  description: 'Internal: the PCS passes the uuid it got from auth-service. Never routed by nginx.',
+  params: { type: 'object', required: ['user_id'], properties: { user_id: userId } },
+  response: { 200: { type: 'object', required: ['items'], properties: { items: { type: 'array', items: favouriteOut } } }, 422: errorSchema },
+} as const
+
+const putFavouriteSchema = {
+  summary: 'Add a company to the favourites of a user',
+  description: 'Idempotent upsert, always 200: adding twice keeps the original `added_at` and refreshes the name.',
+  params: favouriteParams,
+  body: { type: 'object', properties: { company_name: { type: 'string', nullable: true, maxLength: 200 } } },
+  response: { 200: favouriteOut, 422: errorSchema },
+} as const
+
+const deleteFavouriteSchema = {
+  summary: 'Remove a company from the favourites of a user',
+  description: 'Idempotent: 204 whether or not it was there.',
+  params: favouriteParams,
+  response: { 204: { type: 'null' }, 422: errorSchema },
+} as const
+
 const HTTP_CODES: Record<number, string> = { 400: 'bad_request', 404: 'not_found', 405: 'method_not_allowed', 413: 'payload_too_large' }
 
 export async function buildApp(opts: { logger?: boolean; store: Store }) {
@@ -194,6 +225,19 @@ export async function buildApp(opts: { logger?: boolean; store: Store }) {
   app.put<{ Params: { date: string }; Body: { items: TopCompany[] } }>('/top-companies/:date', { schema: putTopSchema }, async (req) =>
     store.putTop(req.params.date, req.body.items),
   )
+
+  app.get<{ Params: { user_id: string } }>('/users/:user_id/favourites', { schema: listFavouritesSchema }, async (req) => ({
+    items: await store.listFavourites(req.params.user_id),
+  }))
+  app.put<{ Params: { user_id: string; company_id: string }; Body: { company_name?: string | null } }>(
+    '/users/:user_id/favourites/:company_id',
+    { schema: putFavouriteSchema },
+    async (req) => store.putFavourite(req.params.user_id, req.params.company_id, req.body?.company_name ?? null),
+  )
+  app.delete<{ Params: { user_id: string; company_id: string } }>('/users/:user_id/favourites/:company_id', { schema: deleteFavouriteSchema }, async (req, reply) => {
+    await store.deleteFavourite(req.params.user_id, req.params.company_id)
+    return reply.status(204).send()
+  })
 
   return app
 }

@@ -6,6 +6,14 @@
     "description": "Process-Centric service of the Signals area: company -> CEO -> horoscope -> sentiment -> fictional buy/hold/sell signal. Not financial advice."
   },
   "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "JWT issued by auth-service (POST /api/auth/telegram)"
+      }
+    },
     "schemas": {}
   },
   "paths": {
@@ -374,6 +382,590 @@
             }
           },
           "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message",
+                        "request_id"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "request_id": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message",
+                        "request_id"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "request_id": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message",
+                        "request_id"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "request_id": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/favourites": {
+      "get": {
+        "summary": "The logged-in user's favourite companies, each with today's signal",
+        "tags": [
+          "favourites"
+        ],
+        "description": "Needs `Authorization: Bearer <jwt>` (from auth-service); the PCS asks auth-service who the caller is and uses the user uuid it answers. Signals of favourites not computed yet are looked up on Wikidata in one batch, not one call each. A favourite whose signal cannot be built right now keeps `signal: null` and a reason (`ceo_not_found`, `birth_date_unknown`, `company_not_found`, `upstream_error`).",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "disclaimer",
+                    "items"
+                  ],
+                  "properties": {
+                    "disclaimer": {
+                      "type": "string"
+                    },
+                    "items": {
+                      "type": "array",
+                      "description": "Oldest favourite first",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "company_id",
+                          "company_name",
+                          "added_at",
+                          "signal",
+                          "unavailable_reason"
+                        ],
+                        "properties": {
+                          "company_id": {
+                            "type": "string",
+                            "pattern": "^Q[1-9][0-9]{0,9}$",
+                            "description": "Wikidata QID",
+                            "example": "Q312"
+                          },
+                          "company_name": {
+                            "type": "string",
+                            "nullable": true,
+                            "example": "Apple Inc."
+                          },
+                          "added_at": {
+                            "type": "string",
+                            "example": "2026-11-30T09:12:00.000Z"
+                          },
+                          "signal": {
+                            "type": "object",
+                            "nullable": true,
+                            "required": [
+                              "company_id",
+                              "date",
+                              "ceo",
+                              "sign",
+                              "horoscope_date",
+                              "score",
+                              "signal",
+                              "computed_at",
+                              "cached"
+                            ],
+                            "properties": {
+                              "company_id": {
+                                "type": "string",
+                                "pattern": "^Q[1-9][0-9]{0,9}$",
+                                "description": "Wikidata QID",
+                                "example": "Q312"
+                              },
+                              "date": {
+                                "type": "string",
+                                "description": "Day the signal is for (UTC)",
+                                "example": "2026-11-30"
+                              },
+                              "ceo": {
+                                "type": "object",
+                                "required": [
+                                  "id",
+                                  "name"
+                                ],
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "example": "Q106028933"
+                                  },
+                                  "name": {
+                                    "type": "string",
+                                    "nullable": true,
+                                    "example": "John Ternus"
+                                  }
+                                }
+                              },
+                              "sign": {
+                                "type": "string",
+                                "description": "Zodiac sign of the CEO",
+                                "example": "taurus"
+                              },
+                              "horoscope_date": {
+                                "type": "string",
+                                "description": "Day of the horoscope that was analysed",
+                                "example": "2026-11-30"
+                              },
+                              "score": {
+                                "type": "number",
+                                "description": "Mean VADER sentiment per sentence, -1..1"
+                              },
+                              "signal": {
+                                "type": "string",
+                                "enum": [
+                                  "buy",
+                                  "hold",
+                                  "sell"
+                                ]
+                              },
+                              "computed_at": {
+                                "type": "string",
+                                "example": "2026-11-30T09:12:00.000Z"
+                              },
+                              "cached": {
+                                "type": "boolean",
+                                "description": "true when it was read from signals-data-service instead of being computed now"
+                              }
+                            }
+                          },
+                          "unavailable_reason": {
+                            "type": "string",
+                            "nullable": true,
+                            "enum": [
+                              "company_not_found",
+                              "ceo_not_found",
+                              "birth_date_unknown",
+                              "upstream_error",
+                              null
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message",
+                        "request_id"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "request_id": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message",
+                        "request_id"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "request_id": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/favourites/{company_id}": {
+      "put": {
+        "summary": "Add a company to the favourites of the logged-in user",
+        "tags": [
+          "favourites"
+        ],
+        "description": "Idempotent, always 200: adding a company twice keeps the original `added_at`. A new company is checked on Wikidata (404 `not_found` if it is not a business) and stored with its name. At most 50 favourites per user (409 `favourites_limit_reached`).",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^Q[1-9][0-9]{0,9}$"
+            },
+            "example": "Q312",
+            "in": "path",
+            "name": "company_id",
+            "required": true,
+            "description": "Wikidata QID"
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "company_id",
+                    "company_name",
+                    "added_at"
+                  ],
+                  "properties": {
+                    "company_id": {
+                      "type": "string",
+                      "pattern": "^Q[1-9][0-9]{0,9}$",
+                      "description": "Wikidata QID",
+                      "example": "Q312"
+                    },
+                    "company_name": {
+                      "type": "string",
+                      "nullable": true,
+                      "example": "Apple Inc."
+                    },
+                    "added_at": {
+                      "type": "string",
+                      "example": "2026-11-30T09:12:00.000Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message",
+                        "request_id"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "request_id": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message",
+                        "request_id"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "request_id": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message",
+                        "request_id"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "request_id": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message",
+                        "request_id"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "request_id": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message",
+                        "request_id"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "request_id": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Remove a company from the favourites of the logged-in user",
+        "tags": [
+          "favourites"
+        ],
+        "description": "Idempotent: 204 whether or not it was there.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^Q[1-9][0-9]{0,9}$"
+            },
+            "example": "Q312",
+            "in": "path",
+            "name": "company_id",
+            "required": true,
+            "description": "Wikidata QID"
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Default Response"
+          },
+          "401": {
             "description": "Default Response",
             "content": {
               "application/json": {

@@ -26,6 +26,14 @@ CREATE TABLE IF NOT EXISTS signals (
   computed_at     TIMESTAMPTZ      NOT NULL DEFAULT now(),
   PRIMARY KEY (company_id, day)
 );
+-- the user's own list of followed companies. user_id is the uuid of user-data-service (another database: no foreign key)
+CREATE TABLE IF NOT EXISTS favourites (
+  user_id       UUID        NOT NULL,
+  company_id    TEXT        NOT NULL,
+  company_name  TEXT,
+  added_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, company_id)
+);
 -- the market-cap ranking of a day: one JSON document (a snapshot of an external answer), not worth normalising
 CREATE TABLE IF NOT EXISTS top_companies (
   day         DATE        NOT NULL PRIMARY KEY,

@@ -1,3 +1,4 @@
+import type { Favourite } from '../src/types/favourite.ts'
 import type { Store } from '../src/types/store.ts'
 import type { StoredHoroscope } from '../src/types/stored-horoscope.ts'
 import type { StoredSignal } from '../src/types/stored-signal.ts'
@@ -8,6 +9,7 @@ export function memoryStore(): Store & { down: boolean } {
   const horoscopes = new Map<string, StoredHoroscope>()
   const signals = new Map<string, StoredSignal>()
   const tops = new Map<string, StoredTop>()
+  const favourites = new Map<string, Map<string, Favourite>>() // user -> company -> favourite (Map keeps insertion order)
   const store = {
     down: false,
     async ping() {
@@ -36,6 +38,19 @@ export function memoryStore(): Store & { down: boolean } {
       const row = { date, items, fetched_at: new Date().toISOString() }
       tops.set(date, row)
       return row
+    },
+    async listFavourites(userId) {
+      return [...(favourites.get(userId)?.values() ?? [])]
+    },
+    async putFavourite(userId, companyId, companyName) {
+      const mine = favourites.get(userId) ?? new Map<string, Favourite>()
+      favourites.set(userId, mine)
+      const row = { company_id: companyId, company_name: companyName, added_at: mine.get(companyId)?.added_at ?? new Date().toISOString() }
+      mine.set(companyId, row)
+      return row
+    },
+    async deleteFavourite(userId, companyId) {
+      favourites.get(userId)?.delete(companyId)
     },
   } satisfies Store & { down: boolean }
   return store

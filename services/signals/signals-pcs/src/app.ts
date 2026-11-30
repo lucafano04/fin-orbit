@@ -1,16 +1,17 @@
-// signals-pcs (Process-Centric layer, Signals area, port 8200). Public, no login needed for these routes.
+// signals-pcs (Process-Centric layer, Signals area, port 8200). /signals/* is public; /favourites needs a login.
 // Orchestrates wikidata-adapter, horoscope-adapter, sentiment-service and signals-data-service (see flow.ts).
 //   npm run dev        -> http://localhost:8200 (Swagger UI at /docs; needs the four services, see compose)
 //   npm test           -> tests with the four services faked;  npm run typecheck
 //   npm run openapi    -> regenerate docs/api/signals-pcs.openapi.json (commit it when the API changes)
 //   curl 'localhost:8200/signals/top?limit=5'
 //   curl 'localhost:8200/signals/Q312'        (Q312 = Apple)
-// Env: WIKIDATA_ADAPTER_URL, HOROSCOPE_ADAPTER_URL, DATA_SERVICE_URL, SENTIMENT_SERVICE_URL (defaults = compose names).
+//   curl -H "Authorization: Bearer $TOKEN" 'localhost:8200/favourites'   (private; TOKEN from auth-service, see /docs "Authorize")
+// Env: WIKIDATA_ADAPTER_URL, HOROSCOPE_ADAPTER_URL, DATA_SERVICE_URL, SENTIMENT_SERVICE_URL, AUTH_SERVICE_URL (defaults = compose names).
 import { randomUUID } from 'node:crypto'
 import Fastify from 'fastify'
 import swagger from '@fastify/swagger'
 import swaggerUi from '@fastify/swagger-ui'
-import { createFlow } from './flow.ts'
+import { createFlow, MAX_FAVOURITES } from './flow.ts'
 import type { Clients } from './types/clients.ts'
 import type { SkipReason } from './types/skip-reason.ts'
 
@@ -108,7 +109,69 @@ const topSchema = {
   },
 } as const
 
-const HTTP_CODES: Record<number, string> = { 400: 'bad_request', 404: 'not_found', 405: 'method_not_allowed', 413: 'payload_too_large', 502: 'upstream_error' }
+const favouriteOut = {
+  type: 'object',
+  required: ['company_id', 'company_name', 'added_at'],
+  properties: { company_id: companyId, company_name: { type: 'string', nullable: true, examples: ['Apple Inc.'] }, added_at: { type: 'string', examples: ['2026-11-30T09:12:00.000Z'] } },
+} as const
+const favouriteParams = { type: 'object', required: ['company_id'], properties: { company_id: companyId } } as const
+const bearer = [{ bearerAuth: [] }]
+
+const listFavouritesSchema = {
+  tags: ['favourites'],
+  security: bearer,
+  summary: "The logged-in user's favourite companies, each with today's signal",
+  description:
+    'Needs `Authorization: Bearer <jwt>` (from auth-service); the PCS asks auth-service who the caller is and uses the user uuid it answers. ' +
+    'Signals of favourites not computed yet are looked up on Wikidata in one batch, not one call each. A favourite whose signal cannot be built ' +
+    'right now keeps `signal: null` and a reason (`ceo_not_found`, `birth_date_unknown`, `company_not_found`, `upstream_error`).',
+  response: {
+    200: {
+      type: 'object',
+      required: ['disclaimer', 'items'],
+      properties: {
+        disclaimer: { type: 'string' },
+        items: {
+          type: 'array',
+          description: 'Oldest favourite first',
+          items: {
+            type: 'object',
+            required: [...favouriteOut.required, 'signal', 'unavailable_reason'],
+            properties: {
+              ...favouriteOut.properties,
+              signal: { type: 'object', nullable: true, required: resultRequired, properties: resultProps },
+              unavailable_reason: { type: 'string', nullable: true, enum: ['company_not_found', 'ceo_not_found', 'birth_date_unknown', 'upstream_error', null] },
+            },
+          },
+        },
+      },
+    },
+    401: errorSchema,
+    502: errorSchema,
+  },
+} as const
+
+const addFavouriteSchema = {
+  tags: ['favourites'],
+  security: bearer,
+  summary: 'Add a company to the favourites of the logged-in user',
+  description:
+    `Idempotent, always 200: adding a company twice keeps the original \`added_at\`. A new company is checked on Wikidata (404 \`not_found\` if it is not a business) ` +
+    `and stored with its name. At most ${MAX_FAVOURITES} favourites per user (409 \`favourites_limit_reached\`).`,
+  params: favouriteParams,
+  response: { 200: favouriteOut, 401: errorSchema, 404: errorSchema, 409: errorSchema, 422: errorSchema, 502: errorSchema },
+} as const
+
+const removeFavouriteSchema = {
+  tags: ['favourites'],
+  security: bearer,
+  summary: 'Remove a company from the favourites of the logged-in user',
+  description: 'Idempotent: 204 whether or not it was there.',
+  params: favouriteParams,
+  response: { 204: { type: 'null' }, 401: errorSchema, 422: errorSchema, 502: errorSchema },
+} as const
+
+const HTTP_CODES: Record<number, string> = { 400: 'bad_request', 401: 'unauthorized', 404: 'not_found', 405: 'method_not_allowed', 413: 'payload_too_large', 502: 'upstream_error' }
 const UNAVAILABLE: Record<Exclude<SkipReason, 'company_not_found'>, string> = {
   ceo_not_found: 'Wikidata has no current CEO for this company',
   birth_date_unknown: 'the CEO has no exact birth date on Wikidata, so there is no zodiac sign',
@@ -119,7 +182,10 @@ export async function buildApp(opts: { logger?: boolean; clients: Clients; now?:
   const flow = createFlow(opts.clients, opts.now ?? (() => new Date()), { warn: (obj, msg) => app.log.warn(obj as object, msg) })
 
   await app.register(swagger, {
-    openapi: { info: { title: 'signals-pcs', version: '0.1.0', description: 'Process-Centric service of the Signals area: company -> CEO -> horoscope -> sentiment -> fictional buy/hold/sell signal. Not financial advice.' } },
+    openapi: {
+      info: { title: 'signals-pcs', version: '0.1.0', description: 'Process-Centric service of the Signals area: company -> CEO -> horoscope -> sentiment -> fictional buy/hold/sell signal. Not financial advice.' },
+      components: { securitySchemes: { bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT', description: 'JWT issued by auth-service (POST /api/auth/telegram)' } } },
+    },
   })
   await app.register(swaggerUi, { routePrefix: '/docs' })
 
@@ -148,6 +214,32 @@ export async function buildApp(opts: { logger?: boolean; clients: Clients; now?:
     if (out.ok) return { disclaimer: DISCLAIMER, ...out.result }
     if (out.reason === 'company_not_found') return reply.status(404).send(envelope(req.id, 'not_found', 'company not found on Wikidata (or not a business)'))
     return reply.status(422).send(envelope(req.id, out.reason, UNAVAILABLE[out.reason]))
+  })
+
+  // Private routes. The caller is identified by asking auth-service (GET /me with the caller's own Authorization header)
+  // BEFORE anything else (onRequest): a bad token is a 401 even when the parameters are also wrong, and the user uuid
+  // that auth-service answers is the only identity used: it is never read from the path, query or body.
+  await app.register(async (priv) => {
+    priv.decorateRequest('user', null)
+    priv.addHook('onRequest', async (req, reply) => {
+      const user = await opts.clients.auth.identify(req.headers.authorization, req.id)
+      if (!user) return reply.status(401).header('WWW-Authenticate', 'Bearer').send(envelope(req.id, 'unauthorized', 'missing or invalid session'))
+      req.user = user
+    })
+
+    priv.get('/favourites', { schema: listFavouritesSchema }, async (req) => ({ disclaimer: DISCLAIMER, items: await flow.listFavourites(req.user!.id, req.id) }))
+
+    priv.put<{ Params: { company_id: string } }>('/favourites/:company_id', { schema: addFavouriteSchema }, async (req, reply) => {
+      const out = await flow.addFavourite(req.user!.id, req.params.company_id, req.id)
+      if (out.ok) return out.favourite
+      if (out.reason === 'company_not_found') return reply.status(404).send(envelope(req.id, 'not_found', 'company not found on Wikidata (or not a business)'))
+      return reply.status(409).send(envelope(req.id, 'favourites_limit_reached', `at most ${MAX_FAVOURITES} favourites per user`))
+    })
+
+    priv.delete<{ Params: { company_id: string } }>('/favourites/:company_id', { schema: removeFavouriteSchema }, async (req, reply) => {
+      await flow.removeFavourite(req.user!.id, req.params.company_id, req.id)
+      return reply.status(204).send()
+    })
   })
 
   return app

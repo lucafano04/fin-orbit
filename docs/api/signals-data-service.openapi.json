@@ -1181,6 +1181,286 @@
           }
         }
       }
+    },
+    "/users/{user_id}/favourites": {
+      "get": {
+        "summary": "A user's favourite companies, oldest first",
+        "description": "Internal: the PCS passes the uuid it got from auth-service. Never routed by nginx.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "example": "550e8400-e29b-41d4-a716-446655440000",
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "description": "User uuid given by auth-service"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "company_id",
+                          "company_name",
+                          "added_at"
+                        ],
+                        "properties": {
+                          "company_id": {
+                            "type": "string",
+                            "pattern": "^Q[1-9][0-9]{0,9}$",
+                            "description": "Wikidata QID",
+                            "example": "Q312"
+                          },
+                          "company_name": {
+                            "type": "string",
+                            "nullable": true,
+                            "example": "Apple Inc."
+                          },
+                          "added_at": {
+                            "type": "string",
+                            "example": "2026-11-27T10:00:00.000Z"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message",
+                        "request_id"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "request_id": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/users/{user_id}/favourites/{company_id}": {
+      "put": {
+        "summary": "Add a company to the favourites of a user",
+        "description": "Idempotent upsert, always 200: adding twice keeps the original `added_at` and refreshes the name.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "company_name": {
+                    "type": "string",
+                    "nullable": true,
+                    "maxLength": 200
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "example": "550e8400-e29b-41d4-a716-446655440000",
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "description": "User uuid given by auth-service"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^Q[1-9][0-9]{0,9}$"
+            },
+            "example": "Q312",
+            "in": "path",
+            "name": "company_id",
+            "required": true,
+            "description": "Wikidata QID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "company_id",
+                    "company_name",
+                    "added_at"
+                  ],
+                  "properties": {
+                    "company_id": {
+                      "type": "string",
+                      "pattern": "^Q[1-9][0-9]{0,9}$",
+                      "description": "Wikidata QID",
+                      "example": "Q312"
+                    },
+                    "company_name": {
+                      "type": "string",
+                      "nullable": true,
+                      "example": "Apple Inc."
+                    },
+                    "added_at": {
+                      "type": "string",
+                      "example": "2026-11-27T10:00:00.000Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message",
+                        "request_id"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "request_id": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Remove a company from the favourites of a user",
+        "description": "Idempotent: 204 whether or not it was there.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "example": "550e8400-e29b-41d4-a716-446655440000",
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "description": "User uuid given by auth-service"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^Q[1-9][0-9]{0,9}$"
+            },
+            "example": "Q312",
+            "in": "path",
+            "name": "company_id",
+            "required": true,
+            "description": "Wikidata QID"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Default Response"
+          },
+          "422": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message",
+                        "request_id"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "request_id": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     }
   }
 }

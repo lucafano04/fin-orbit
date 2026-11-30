@@ -86,6 +86,35 @@ describe.skipIf(!url)('pgStore on real PostgreSQL', () => {
     expect(await store.getTop('2026-12-01')).toBeNull()
   })
 
+  it('favourites: per-user lists, ordered by when they were added, upsert keeps added_at, delete is idempotent', async () => {
+    const alice = '550e8400-e29b-41d4-a716-446655440000'
+    const bob = '6ba7b810-9dad-11d1-80b4-00c04fd430c8'
+    expect(await store.listFavourites(alice)).toEqual([])
+    const apple = await store.putFavourite(alice, 'Q312', 'Apple Inc.')
+    expect(apple).toMatchObject({ company_id: 'Q312', company_name: 'Apple Inc.' })
+    expect(new Date(apple.added_at).getTime()).toBeGreaterThan(0)
+    await new Promise((r) => setTimeout(r, 10)) // distinct timestamps
+    await store.putFavourite(alice, 'Q2283', null)
+    await store.putFavourite(bob, 'Q9', 'Someone else')
+
+    expect((await store.listFavourites(alice)).map((f) => f.company_id)).toEqual(['Q312', 'Q2283']) // oldest first
+    expect((await store.listFavourites(bob)).map((f) => f.company_id)).toEqual(['Q9']) // never mixed
+
+    const again = await store.putFavourite(alice, 'Q312', 'Apple (renamed)')
+    expect(again).toMatchObject({ company_name: 'Apple (renamed)', added_at: apple.added_at }) // original added_at kept
+    expect(await store.listFavourites(alice)).toHaveLength(2) // no duplicate
+
+    await store.deleteFavourite(alice, 'Q312')
+    await store.deleteFavourite(alice, 'Q312') // second time: no error
+    await store.deleteFavourite(alice, 'Q404') // never existed: no error
+    expect((await store.listFavourites(alice)).map((f) => f.company_id)).toEqual(['Q2283'])
+    expect((await store.listFavourites(bob)).map((f) => f.company_id)).toEqual(['Q9'])
+  })
+
+  it('favourites: the database refuses a user id that is not a uuid', async () => {
+    await expect(store.putFavourite('not-a-uuid', 'Q1', null)).rejects.toThrow()
+  })
+
   it('the database refuses an empty or non-array ranking', async () => {
     await expect(store.putTop('2026-11-28', [])).rejects.toThrow()
     await expect(pool.query(`INSERT INTO top_companies (day, items) VALUES ('2026-11-28', '{"a":1}')`)).rejects.toThrow()

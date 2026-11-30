@@ -138,6 +138,67 @@ describe('api', () => {
     })
   })
 
+  describe('favourites', () => {
+    const alice = '550e8400-e29b-41d4-a716-446655440000'
+    const bob = '6ba7b810-9dad-11d1-80b4-00c04fd430c8'
+    const put = (user: string, company: string, payload: unknown = {}) =>
+      app.inject({ method: 'PUT', url: `/users/${user}/favourites/${company}`, headers: json, payload: payload as object })
+
+    it('starts empty, then lists what was added, oldest first', async () => {
+      expect((await app.inject({ url: `/users/${alice}/favourites` })).json()).toEqual({ items: [] })
+      const added = await put(alice, 'Q312', { company_name: 'Apple Inc.' })
+      expect(added.statusCode).toBe(200)
+      expect(added.json()).toMatchObject({ company_id: 'Q312', company_name: 'Apple Inc.' })
+      await put(alice, 'Q2283', { company_name: 'Microsoft' })
+      const list = await app.inject({ url: `/users/${alice}/favourites` })
+      expect(list.json().items.map((f: { company_id: string }) => f.company_id)).toEqual(['Q312', 'Q2283'])
+    })
+
+    it('adding twice is idempotent: the original added_at is kept, the name is refreshed, no duplicate', async () => {
+      const first = (await put(alice, 'Q380', { company_name: 'Facebook' })).json()
+      const second = (await put(alice, 'Q380', { company_name: 'Meta Platforms' })).json()
+      expect(second).toMatchObject({ company_name: 'Meta Platforms', added_at: first.added_at })
+      const ids = (await app.inject({ url: `/users/${alice}/favourites` })).json().items.map((f: { company_id: string }) => f.company_id)
+      expect(ids.filter((id: string) => id === 'Q380')).toHaveLength(1)
+    })
+
+    it('company_name is optional (stored as null)', async () => {
+      expect((await put(alice, 'Q478214')).json().company_name).toBeNull()
+    })
+
+    it('every user only sees and changes their own list', async () => {
+      await put(alice, 'Q1')
+      expect((await app.inject({ url: `/users/${bob}/favourites` })).json()).toEqual({ items: [] })
+      await put(bob, 'Q2')
+      const del = await app.inject({ method: 'DELETE', url: `/users/${bob}/favourites/Q1` }) // bob does not have Q1
+      expect(del.statusCode).toBe(204)
+      const aliceIds = (await app.inject({ url: `/users/${alice}/favourites` })).json().items.map((f: { company_id: string }) => f.company_id)
+      expect(aliceIds).toContain('Q1') // untouched
+    })
+
+    it('DELETE removes it and is idempotent', async () => {
+      await put(bob, 'Q9')
+      for (let i = 0; i < 2; i++) {
+        const r = await app.inject({ method: 'DELETE', url: `/users/${bob}/favourites/Q9` })
+        expect([r.statusCode, r.body]).toEqual([204, ''])
+      }
+      const ids = (await app.inject({ url: `/users/${bob}/favourites` })).json().items.map((f: { company_id: string }) => f.company_id)
+      expect(ids).not.toContain('Q9')
+    })
+
+    it.each([
+      ['a user id that is not a uuid', 'GET', '/users/42/favourites', undefined],
+      ['a user id that is a QID', 'GET', '/users/Q312/favourites', undefined],
+      ['a bad company id', 'PUT', `/users/${alice}/favourites/312`, {}],
+      ['a name that is too long', 'PUT', `/users/${alice}/favourites/Q1`, { company_name: 'x'.repeat(201) }],
+      ['DELETE with a bad uuid', 'DELETE', '/users/nope/favourites/Q1', undefined],
+    ])('422 for %s', async (_name, method, url, payload) => {
+      // like the PCS: a JSON content-type only when there is a body
+      const r = await app.inject({ method: method as 'GET' | 'PUT' | 'DELETE', url, headers: payload ? json : {}, payload: payload as object | undefined })
+      expect([r.statusCode, r.json().error.code]).toEqual([422, 'validation_error'])
+    })
+  })
+
   describe('platform', () => {
     it('health follows the database', async () => {
       expect((await app.inject({ url: '/health' })).json()).toEqual({ status: 'ok' })
