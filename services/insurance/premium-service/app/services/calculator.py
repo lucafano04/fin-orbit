@@ -107,9 +107,9 @@ def compute_esa_total_premium(esa_objects: EsaCoverage) -> EsaCoverageResponse:
 
 
         if obj.insurance_type == "cum":
-            # impact_p = esa_obj.impact_probability_cum
+            impact_p = esa_obj.impact_probability_cum
             # years_of_coverage_interval = int(esa_obj.years_range.split("-")[1]) - int(esa_obj.years_range.split("-")[0]) + 1
-            # palermo_scale = esa_obj.palermo_scale_cum
+            palermo_scale = esa_obj.palermo_scale_cum
             # years_until_impact = int(esa_obj.years_range.split("-")[0]) - datetime.now().year
             start_year, end_year = map(int, esa_obj.years_range.split("-"))
             current_year = datetime.now(timezone.utc).year
@@ -208,7 +208,7 @@ def compute_nasa_total_premium(nasa_objects: NasaCoverage) -> NasaCoverageRespon
     Returns:
         NasaCoverageResponse: The response containing the total premium and the items with their calculated premiums.
     """
-    if nasa_objects.coverage_start_date < datetime.now(timezone.utc):
+    if nasa_objects.coverage_start_date < datetime.now():
         raise PastDateError(f"Coverage start date {nasa_objects.coverage_start_date} is in the past")
     if nasa_objects.coverage_end_date < nasa_objects.coverage_start_date:
         raise PastDateError(f"Coverage end date {nasa_objects.coverage_end_date} is before start date {nasa_objects.coverage_start_date}")
@@ -231,6 +231,7 @@ def compute_nasa_total_premium(nasa_objects: NasaCoverage) -> NasaCoverageRespon
         per_obj_p_asset.append(impact_probability_on_asset)
         sum_p_assets += impact_probability_on_asset
         prob_no_claim *= (1.0 - min(1.0, impact_probability_on_asset))
+        print(f"DEBUG: obj={nasa_obj.neo_id}, impact_p={impact_p}, megatonnes={megatonnes}, impact_probability_on_asset={impact_probability_on_asset}, prob_no_claim={prob_no_claim}")
 
 
     p_total_real = 1.0 - prob_no_claim
@@ -254,7 +255,7 @@ def compute_nasa_total_premium(nasa_objects: NasaCoverage) -> NasaCoverageRespon
     )
 
     total_total_premium = (total_premium + coc)
-
+    print(f"DEBUG: total_premium={total_premium}, coc={coc}, total_total_premium={total_total_premium}, years_until={years_until}, discount_factor={discount_factor}")
 
     response_items = []
     for obj, p_asset in zip(nasa_objects.items, per_obj_p_asset):
@@ -275,6 +276,8 @@ def compute_nasa_total_premium(nasa_objects: NasaCoverage) -> NasaCoverageRespon
         total_premium=total_premium,
         coverage_amount=nasa_objects.coverage_amount,
         coverage_type=nasa_objects.coverage_type,
+        coverage_start_date=nasa_objects.coverage_start_date,
+        coverage_end_date=nasa_objects.coverage_end_date,
         duration_days=nasa_objects.duration_days,
         items=response_items
     )
