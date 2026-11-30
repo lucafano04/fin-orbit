@@ -1,7 +1,6 @@
-from typing import Any
 import asyncio
-from app.schemas.quote import EsaQuoteRequest, RangeQuoteRequest, RangeCoverageResponse, EsaCoverageResponse
-from app.services import neo_orchestrator, premium_client
+from app.schemas.quote import EsaQuoteRequest, RangeQuoteRequest, RangeCoverageResponse, QuoteCreate, QuoteResponse
+from app.services import neo_orchestrator, premium_client, data_service_client
 
 
 
@@ -13,7 +12,7 @@ class AsteroidNotFoundError(Exception):
 
 
 
-async def create_range_quote(body: RangeQuoteRequest, request_id: str) -> RangeCoverageResponse:
+async def create_range_quote(body: RangeQuoteRequest, request_id: str) -> QuoteResponse:
     duration_days = (body.end_date - body.start_date).days + 1
 
     # 1. Recupera NASA e ESA nel range in parallelo
@@ -54,6 +53,7 @@ async def create_range_quote(body: RangeQuoteRequest, request_id: str) -> RangeC
         "items": nasa_items,
     }
 
+
     # 3. Chiama premium-service (NASA sempre; ESA solo se ci sono impatti nel range)
     if esa_resp.items:
         esa_payload = {
@@ -84,21 +84,26 @@ async def create_range_quote(body: RangeQuoteRequest, request_id: str) -> RangeC
     )
 
     # send the quote to the data service for storage+
+    quote_create = QuoteCreate(
+        quote_type="range",
+        total_premium=total_premium,
+        coverage=RangeCoverageResponse(
+            total_premium=total_premium,
+            coverage_amount=body.coverage_amount,
+            coverage_type=body.coverage_type,
+            coverage_start_date=body.start_date,
+            coverage_end_date=body.end_date,
+            duration_days=duration_days,
+            nasa_items=nasa_quote["items"] if nasa_quote else [],
+            esa_items=esa_quote["items"] if esa_quote else [],
+        ),
+        ttl_minutes=30,
+    )
+    return await data_service_client.save_quote(quote_create, request_id=request_id)
 
-    return {
-        "total_premium": total_premium,
-        "coverage_amount": body.coverage_amount,
-        "coverage_type": body.coverage_type,
-        "coverage_start_date": body.start_date,
-        "coverage_end_date": body.end_date,
-        "duration_days": duration_days,
-        "nasa_items": nasa_quote["items"] if nasa_quote else [],
-        "esa_items": esa_quote["items"] if esa_quote else [],
-    }
 
 
-
-async def create_esa_quote(body: EsaQuoteRequest, request_id: str) -> EsaCoverageResponse:
+async def create_esa_quote(body: EsaQuoteRequest, request_id: str) -> QuoteResponse:
     designations = list({item.designation for item in body.items})
 
     # 1. Recupera solo gli asteroidi richiesti (Cache-Aside + Stale-If-Error)
@@ -127,4 +132,11 @@ async def create_esa_quote(body: EsaQuoteRequest, request_id: str) -> EsaCoverag
             for item in body.items
         ]
     }
-    return await premium_client.calculate_esa(payload, request_id=request_id)
+    esa_cov_resp = await premium_client.calculate_esa(payload, request_id=request_id)
+    qoute_create = QuoteCreate(
+        quote_type="esa",
+        total_premium=esa_cov_resp["total_premium"],
+        coverage=esa_cov_resp,
+        ttl_minutes=30,
+    )
+    return await data_service_client.save_quote(qoute_create, request_id=request_id)

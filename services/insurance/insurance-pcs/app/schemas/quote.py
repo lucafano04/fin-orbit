@@ -93,7 +93,7 @@ class RangeCoverageResponse(BaseModel):
 
 # ----------- EsaQuoteResponse and RangeQuoteResponse from quote data service -------------
 class QuoteCreate(BaseModel):
-    quote_type: Literal["esa", "range"]
+    quote_type: Literal["range", "esa"]
     total_premium: float
     coverage: RangeCoverageResponse | EsaCoverageResponse
     # user_id: str | None = None
@@ -102,7 +102,7 @@ class QuoteCreate(BaseModel):
 
 class QuoteResponse(BaseModel):
     id: UUID
-    quote_type: Literal["esa", "range"]
+    quote_type: Literal["range", "esa"]
     total_premium: float
     created_at: datetime
     expires_at: datetime

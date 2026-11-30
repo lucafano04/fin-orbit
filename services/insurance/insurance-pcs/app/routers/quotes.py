@@ -3,7 +3,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
 from app.schemas.error import ErrorResponse
-from app.schemas.quote import EsaQuoteRequest, RangeQuoteRequest, EsaCoverageResponse, RangeCoverageResponse
+from app.schemas.quote import EsaQuoteRequest, RangeQuoteRequest, QuoteResponse
 from app.services import neo_adapter_client, premium_client, quote_orchestrator
 
 router = APIRouter(
@@ -41,7 +41,7 @@ def _validation_err(exc: premium_client.PremiumValidationError, request_id: str)
 
 
 
-@router.post("/esa", response_model=EsaCoverageResponse)
+@router.post("/esa", response_model=QuoteResponse)
 async def quote_esa(body: EsaQuoteRequest, request: Request):
     request_id = request.headers.get("X-Request-Id", str(uuid4()))
     try:
@@ -55,7 +55,7 @@ async def quote_esa(body: EsaQuoteRequest, request: Request):
 
 
 
-@router.post("/range", response_model=RangeCoverageResponse)
+@router.post("/range", response_model=QuoteResponse)
 async def quote_range(body: RangeQuoteRequest, request: Request):
     request_id = request.headers.get("X-Request-Id", str(uuid4()))
     try:

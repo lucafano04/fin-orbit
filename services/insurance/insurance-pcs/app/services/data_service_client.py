@@ -4,7 +4,7 @@ from typing import Any
 import httpx2
 
 from app.core.config import settings
-# from app.schemas.quote import QuoteRequest
+from app.schemas.quote import QuoteCreate, QuoteResponse
 
 class DataServiceError(Exception):
     pass
@@ -127,17 +127,17 @@ async def put_nasa_cache(
 
 
 #  --------------  Handle the save of ESA/RANGE quote results to the data service cache  --------------
-# async def create_quote(body: QuoteRequest, request_id: str) -> dict[str, Any]:
-#     async with httpx2.AsyncClient(timeout=settings.http_timeout_seconds) as client:
-#         try:
-#             resp = await client.post(
-#                 f"{settings.data_service_url}/quotes",
-#                 json=body,
-#                 headers={"X-Request-Id": request_id},
-#             )
-#         except httpx2.HTTPError as exc:
-#             raise DataServiceError(f"Data service unreachable: {exc}") from exc
+async def save_quote(body: QuoteCreate, request_id: str) -> QuoteResponse:
+    async with httpx2.AsyncClient(timeout=settings.http_timeout_seconds) as client:
+        try:
+            resp = await client.post(
+                f"{settings.data_service_url}/quotes",
+                json=body.model_dump(mode="json"),
+                headers={"X-Request-Id": request_id},
+            )
+        except httpx2.HTTPError as exc:
+            raise DataServiceError(f"Data service unreachable: {exc}") from exc
 
-#     if resp.status_code >= 400:
-#         _raise_validation_or_error(resp, "Failed to save ESA quote")
-#     return resp.json()
+    if resp.status_code >= 400:
+        _raise_validation_or_error(resp, "Failed to save quote")
+    return resp.json()
