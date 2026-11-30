@@ -45,7 +45,7 @@ async def create_range_quote(body: RangeQuoteRequest, request_id: str) -> RangeC
                             }
                         )
 
-        nasa_payload = {
+    nasa_payload = {
         "coverage_amount": body.coverage_amount,
         "coverage_type": body.coverage_type,
         "coverage_start_date": body.start_date.isoformat(),
@@ -83,12 +83,17 @@ async def create_range_quote(body: RangeQuoteRequest, request_id: str) -> RangeC
         2,
     )
 
+    # send the quote to the data service for storage+
+
     return {
-        "start_date": body.start_date,
-        "end_date": body.end_date,
         "total_premium": total_premium,
-        "nasa_items": nasa_quote,
-        "esa_items": esa_quote,
+        "coverage_amount": body.coverage_amount,
+        "coverage_type": body.coverage_type,
+        "coverage_start_date": body.start_date,
+        "coverage_end_date": body.end_date,
+        "duration_days": duration_days,
+        "nasa_items": nasa_quote["items"] if nasa_quote else [],
+        "esa_items": esa_quote["items"] if esa_quote else [],
     }
 
 

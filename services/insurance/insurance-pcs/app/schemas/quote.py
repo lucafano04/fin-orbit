@@ -1,6 +1,7 @@
 from datetime import date, datetime
 from typing import Literal, Optional
 from pydantic import BaseModel, Field, model_validator
+from uuid import UUID
 
 
 class EsaQuoteItemRequest(BaseModel):
@@ -53,7 +54,7 @@ class EsaCoverageResponseItem(BaseModel):
 
 class EsaCoverageResponse(BaseModel):
     total_premium: float
-    items: list[EsaCoverageResponseItem] = Field(min_length=1)
+    items: list[EsaCoverageResponseItem] = Field()
 
 
 
@@ -86,5 +87,24 @@ class RangeCoverageResponse(BaseModel):
     coverage_start_date: date = Field(description="Start date of the insurance coverage")
     coverage_end_date: date = Field(description="End date of the insurance coverage")
     duration_days: int = Field(gt=0, le=7, description="Duration of the insurance coverage in days. Maximum 7 days.")
-    nasa_items: list[NasaCoverageResponseItem] = Field(min_length=1)
-    esa_items: list[EsaCoverageResponseItem] = Field(min_length=1)
+    nasa_items: list[NasaCoverageResponseItem] = Field()
+    esa_items: list[EsaCoverageResponseItem] = Field()
+
+
+# ----------- EsaQuoteResponse and RangeQuoteResponse from quote data service -------------
+class QuoteCreate(BaseModel):
+    quote_type: Literal["esa", "range"]
+    total_premium: float
+    coverage: RangeCoverageResponse | EsaCoverageResponse
+    # user_id: str | None = None
+    ttl_minutes: int = 30
+
+
+class QuoteResponse(BaseModel):
+    id: UUID
+    quote_type: Literal["esa", "range"]
+    total_premium: float
+    created_at: datetime
+    expires_at: datetime
+    status: Literal["open", "converted", "rejected"]
+    coverage: RangeCoverageResponse | EsaCoverageResponse
