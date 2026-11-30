@@ -25,6 +25,12 @@ CREATE TABLE IF NOT EXISTS signals (
   signal          TEXT             NOT NULL CHECK (signal IN ('buy', 'hold', 'sell')),
   computed_at     TIMESTAMPTZ      NOT NULL DEFAULT now(),
   PRIMARY KEY (company_id, day)
+);
+-- the market-cap ranking of a day: one JSON document (a snapshot of an external answer), not worth normalising
+CREATE TABLE IF NOT EXISTS top_companies (
+  day         DATE        NOT NULL PRIMARY KEY,
+  items       JSONB       NOT NULL CHECK (jsonb_typeof(items) = 'array' AND jsonb_array_length(items) > 0),
+  fetched_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );`
 
 export async function migrate(pool: Pick<Pool, 'query'>): Promise<void> {

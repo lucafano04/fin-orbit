@@ -96,6 +96,48 @@ describe('api', () => {
     })
   })
 
+  describe('top ranking cache', () => {
+    const item = (id: string, name: string, amount: number, birth: string | null = '1975-05-19') => ({
+      id, name,
+      ceo: { id: `${id}9`, name: 'A CEO', birth_date: birth, birth_date_precision: birth ? 'day' : 'year' },
+      market_cap: { amount, currency: 'USD', as_of: '2026-11-30' },
+    })
+    const items = [item('Q312', 'Apple Inc.', 5177e9), item('Q2283', 'Microsoft', 3890e9, null), { ...item('Q790060', 'Broadcom', 1453e9), ceo: null }]
+
+    it('is a 404 on a miss, then a round trip that keeps the order and nulls', async () => {
+      expect((await app.inject({ url: '/top-companies/2026-11-30' })).statusCode).toBe(404)
+      const put = await app.inject({ method: 'PUT', url: '/top-companies/2026-11-30', headers: json, payload: { items } })
+      expect(put.statusCode).toBe(200)
+      expect(put.json()).toMatchObject({ date: '2026-11-30', items })
+      expect((await app.inject({ url: '/top-companies/2026-11-30' })).json()).toEqual(put.json())
+      expect((await app.inject({ url: '/top-companies/2026-12-01' })).statusCode).toBe(404) // one entry per day
+    })
+
+    it('PUT overwrites the day', async () => {
+      await app.inject({ method: 'PUT', url: '/top-companies/2026-11-29', headers: json, payload: { items } })
+      await app.inject({ method: 'PUT', url: '/top-companies/2026-11-29', headers: json, payload: { items: items.slice(0, 1) } })
+      expect((await app.inject({ url: '/top-companies/2026-11-29' })).json().items).toHaveLength(1)
+    })
+
+    it.each([
+      ['an empty ranking', { items: [] }],
+      ['no items', {}],
+      ['more than 50 items', { items: Array.from({ length: 51 }, (_, i) => item(`Q${i + 1}`, 'X', 1)) }],
+      ['a bad company id', { items: [item('312', 'X', 1)] }],
+      ['a negative market cap', { items: [item('Q1', 'X', -5)] }],
+      ['a non-USD market cap', { items: [{ ...item('Q1', 'X', 1), market_cap: { amount: 1, currency: 'EUR', as_of: '2026-11-30' } }] }],
+      ['a missing market cap', { items: [{ id: 'Q1', name: 'X', ceo: null }] }],
+      ['an impossible CEO birth date', { items: [item('Q1', 'X', 1, '2026-02-30')] }],
+    ])('422 for %s', async (_name, payload) => {
+      const r = await app.inject({ method: 'PUT', url: '/top-companies/2026-11-30', headers: json, payload })
+      expect([r.statusCode, r.json().error.code]).toEqual([422, 'validation_error'])
+    })
+
+    it('422 for an impossible date', async () => {
+      expect((await app.inject({ url: '/top-companies/2026-13-01' })).statusCode).toBe(422)
+    })
+  })
+
   describe('platform', () => {
     it('health follows the database', async () => {
       expect((await app.inject({ url: '/health' })).json()).toEqual({ status: 'ok' })
