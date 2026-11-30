@@ -5,6 +5,7 @@ class Settings(BaseSettings):
     data_service_url: str = "http://localhost:8102"
     esa_adapter_url: str = "http://localhost:8101"
     nasa_adapter_url: str = "http://localhost:8105"
+    premium_service_url: str = "http://localhost:8103"
     http_timeout_seconds: float = 15.0
     cache_ttl_hours: int = 24
 
