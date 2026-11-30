@@ -1,0 +1,477 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "signals-pcs",
+    "version": "0.1.0",
+    "description": "Process-Centric service of the Signals area: company -> CEO -> horoscope -> sentiment -> fictional buy/hold/sell signal. Not financial advice."
+  },
+  "components": {
+    "schemas": {}
+  },
+  "paths": {
+    "/signals/top": {
+      "get": {
+        "summary": "Signals of the biggest S&P 500 companies (by Wikidata market cap) for today",
+        "description": "Ranking comes from wikidata-adapter and is an approximation (see its docs: only part of the S&P 500 has a recent USD market cap on Wikidata). Companies whose CEO has no exact birth date cannot get a sign: they are listed in `skipped` and the next ones take their place. Signals are computed in parallel. The ranking itself is not cached yet, so the call takes several seconds.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 25,
+              "default": 10
+            },
+            "in": "query",
+            "name": "limit",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "disclaimer",
+                    "date",
+                    "items",
+                    "skipped"
+                  ],
+                  "properties": {
+                    "disclaimer": {
+                      "type": "string"
+                    },
+                    "date": {
+                      "type": "string",
+                      "description": "Day of these signals (UTC)",
+                      "example": "2026-11-30"
+                    },
+                    "items": {
+                      "type": "array",
+                      "description": "Biggest market cap first",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "company_id",
+                          "date",
+                          "ceo",
+                          "sign",
+                          "horoscope_date",
+                          "score",
+                          "signal",
+                          "computed_at",
+                          "cached",
+                          "company_name",
+                          "market_cap"
+                        ],
+                        "properties": {
+                          "company_id": {
+                            "type": "string",
+                            "pattern": "^Q[1-9][0-9]{0,9}$",
+                            "description": "Wikidata QID",
+                            "example": "Q312"
+                          },
+                          "date": {
+                            "type": "string",
+                            "description": "Day the signal is for (UTC)",
+                            "example": "2026-11-30"
+                          },
+                          "ceo": {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "name"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "example": "Q106028933"
+                              },
+                              "name": {
+                                "type": "string",
+                                "nullable": true,
+                                "example": "John Ternus"
+                              }
+                            }
+                          },
+                          "sign": {
+                            "type": "string",
+                            "description": "Zodiac sign of the CEO",
+                            "example": "taurus"
+                          },
+                          "horoscope_date": {
+                            "type": "string",
+                            "description": "Day of the horoscope that was analysed",
+                            "example": "2026-11-30"
+                          },
+                          "score": {
+                            "type": "number",
+                            "description": "Mean VADER sentiment per sentence, -1..1"
+                          },
+                          "signal": {
+                            "type": "string",
+                            "enum": [
+                              "buy",
+                              "hold",
+                              "sell"
+                            ]
+                          },
+                          "computed_at": {
+                            "type": "string",
+                            "example": "2026-11-30T09:12:00.000Z"
+                          },
+                          "cached": {
+                            "type": "boolean",
+                            "description": "true when it was read from signals-data-service instead of being computed now"
+                          },
+                          "company_name": {
+                            "type": "string",
+                            "nullable": true,
+                            "example": "Apple Inc."
+                          },
+                          "market_cap": {
+                            "type": "object",
+                            "required": [
+                              "amount",
+                              "currency",
+                              "as_of"
+                            ],
+                            "properties": {
+                              "amount": {
+                                "type": "number",
+                                "example": 5177000000000
+                              },
+                              "currency": {
+                                "type": "string",
+                                "enum": [
+                                  "USD"
+                                ]
+                              },
+                              "as_of": {
+                                "type": "string",
+                                "example": "2026-11-30"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "skipped": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "company_id",
+                          "company_name",
+                          "reason"
+                        ],
+                        "properties": {
+                          "company_id": {
+                            "type": "string",
+                            "pattern": "^Q[1-9][0-9]{0,9}$",
+                            "description": "Wikidata QID",
+                            "example": "Q312"
+                          },
+                          "company_name": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "reason": {
+                            "type": "string",
+                            "enum": [
+                              "ceo_not_found",
+                              "birth_date_unknown"
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message",
+                        "request_id"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "request_id": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message",
+                        "request_id"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "request_id": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/signals/{company_id}": {
+      "get": {
+        "summary": "Signal of one company for today",
+        "description": "Orchestration: cache -> wikidata-adapter (current CEO and birth date) -> zodiac sign -> cache/horoscope-adapter -> sentiment-service -> cache. 404 `not_found`: the QID is not a business on Wikidata. 422 `ceo_not_found` / `birth_date_unknown`: no signal can be built for it. Cold calls take several seconds (Wikidata); cached ones are instant.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^Q[1-9][0-9]{0,9}$"
+            },
+            "example": "Q312",
+            "in": "path",
+            "name": "company_id",
+            "required": true,
+            "description": "Wikidata QID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "disclaimer",
+                    "company_id",
+                    "date",
+                    "ceo",
+                    "sign",
+                    "horoscope_date",
+                    "score",
+                    "signal",
+                    "computed_at",
+                    "cached"
+                  ],
+                  "properties": {
+                    "disclaimer": {
+                      "type": "string"
+                    },
+                    "company_id": {
+                      "type": "string",
+                      "pattern": "^Q[1-9][0-9]{0,9}$",
+                      "description": "Wikidata QID",
+                      "example": "Q312"
+                    },
+                    "date": {
+                      "type": "string",
+                      "description": "Day the signal is for (UTC)",
+                      "example": "2026-11-30"
+                    },
+                    "ceo": {
+                      "type": "object",
+                      "required": [
+                        "id",
+                        "name"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "example": "Q106028933"
+                        },
+                        "name": {
+                          "type": "string",
+                          "nullable": true,
+                          "example": "John Ternus"
+                        }
+                      }
+                    },
+                    "sign": {
+                      "type": "string",
+                      "description": "Zodiac sign of the CEO",
+                      "example": "taurus"
+                    },
+                    "horoscope_date": {
+                      "type": "string",
+                      "description": "Day of the horoscope that was analysed",
+                      "example": "2026-11-30"
+                    },
+                    "score": {
+                      "type": "number",
+                      "description": "Mean VADER sentiment per sentence, -1..1"
+                    },
+                    "signal": {
+                      "type": "string",
+                      "enum": [
+                        "buy",
+                        "hold",
+                        "sell"
+                      ]
+                    },
+                    "computed_at": {
+                      "type": "string",
+                      "example": "2026-11-30T09:12:00.000Z"
+                    },
+                    "cached": {
+                      "type": "boolean",
+                      "description": "true when it was read from signals-data-service instead of being computed now"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message",
+                        "request_id"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "request_id": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message",
+                        "request_id"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "request_id": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message",
+                        "request_id"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "request_id": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
