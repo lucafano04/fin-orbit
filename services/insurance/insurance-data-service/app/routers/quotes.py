@@ -21,15 +21,13 @@ def _to_response(quote: Quote) -> QuoteResponse:
     expires = _ensure_utc(quote.expires_at)
     return QuoteResponse(
         id=quote.id,
-        coverage_amount=quote.coverage_amount,
-        term_months=quote.term_months,
-        risk_score=quote.risk_score,
-        premium_amount=quote.premium_amount,
-        currency=quote.currency,
-        neo_snapshot_ref=quote.neo_snapshot_ref,
+        quote_type=quote.quote_type,
+        total_premium=quote.total_premium,
+        status=quote.status,
+        coverage=quote.payload,
         created_at=_ensure_utc(quote.created_at),
-        expires_at=expires,
-        is_expired=now >= expires,
+        expires_at=expires
+        # is_expired=now > expires,
     )
 
 
@@ -37,14 +35,13 @@ def _to_response(quote: Quote) -> QuoteResponse:
 def create_quote(body: QuoteCreate, db: Session = Depends(get_db)):
     now = datetime.now(timezone.utc)
     quote = Quote(
-        coverage_amount=body.coverage_amount,
-        term_months=body.term_months,
-        risk_score=body.risk_score,
-        premium_amount=body.premium_amount,
-        currency=body.currency.upper(),
-        neo_snapshot_ref=body.neo_snapshot_ref,
+        # user_id=body.user_id,
+        quote_type=body.quote_type,
+        total_premium=body.total_premium,
+        status="open",
+        payload=body.coverage.model_dump(mode="json"),
         created_at=now,
-        expires_at=now + timedelta(hours=body.ttl_hours),
+        expires_at=now + timedelta(minutes=body.ttl_minutes),
     )
     db.add(quote)
     db.commit()
