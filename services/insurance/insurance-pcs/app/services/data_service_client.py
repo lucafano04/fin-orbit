@@ -10,11 +10,45 @@ class DataServiceError(Exception):
     pass
 
 
-async def get_esa_cache(request_id: str) -> dict[str, Any] | None:
+class DataServiceValidationError(Exception):
+    def __init__(self, status_code: int, detail: Any, error_code: str = "validation_error"):
+        self.status_code = status_code
+        self.detail = detail
+        self.error_code = error_code
+        super().__init__(str(detail))
+
+
+def _raise_validation_or_error(resp: httpx2.Response, operation: str) -> None:
+    if resp.status_code in (400, 422):
+        data = resp.json()
+        raise DataServiceValidationError(
+            status_code=resp.status_code,
+            detail=data.get("detail", data),
+            error_code=data.get("error_code", "validation_error"),
+        )
+    if resp.status_code >= 400:
+        raise DataServiceError(f"{operation} ({resp.status_code})")
+
+
+async def get_esa_cache(
+    request_id: str,
+    designations: list[str] | None = None,
+    start_date: date | None = None,
+    end_date: date | None = None,
+) -> dict[str, Any] | None:
+    params = {}
+    if designations:
+        params["designations"] = designations
+    print(f"Fetching ESA cache with request_id={request_id}, designations={designations}, start_date={start_date}, end_date={end_date}")
+    if start_date:
+        params["start_date"] = start_date.isoformat()
+    if end_date:
+        params["end_date"] = end_date.isoformat()
     async with httpx2.AsyncClient(timeout=settings.http_timeout_seconds) as client:
         try:
             resp = await client.get(
                 f"{settings.data_service_url}/cache/esa-risk",
+                params=params,
                 headers={"X-Request-Id": request_id},
             )
         except httpx2.HTTPError as exc:
@@ -22,8 +56,7 @@ async def get_esa_cache(request_id: str) -> dict[str, Any] | None:
 
     if resp.status_code == 404:
         return None
-    if resp.status_code >= 400:
-        raise DataServiceError(f"Data service error ({resp.status_code})")
+    _raise_validation_or_error(resp, "Data service error")
     return resp.json()
 
 
@@ -41,7 +74,7 @@ async def put_esa_cache(
             raise DataServiceError(f"Data service unreachable: {exc}") from exc
 
     if resp.status_code >= 400:
-        raise DataServiceError(f"Failed to save ESA cache ({resp.status_code})")
+        _raise_validation_or_error(resp, "Failed to save ESA cache")
     return resp.json()
 
 
@@ -63,8 +96,7 @@ async def get_nasa_cache(
 
     if resp.status_code == 404:
         return None
-    if resp.status_code >= 400:
-        raise DataServiceError(f"Data service error ({resp.status_code})")
+    _raise_validation_or_error(resp, "Data service error")
     return resp.json()
 
 
@@ -90,5 +122,5 @@ async def put_nasa_cache(
             raise DataServiceError(f"Data service unreachable: {exc}") from exc
 
     if resp.status_code >= 400:
-        raise DataServiceError(f"Failed to save NASA cache ({resp.status_code})")
+        _raise_validation_or_error(resp, "Failed to save NASA cache")
     return resp.json()
