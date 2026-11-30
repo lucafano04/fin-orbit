@@ -65,7 +65,7 @@ def _compute_premium_per_object(impact_probability: float, coverage_amount: floa
     """
     if apply_betteridge_factor:
         impact_probability = impact_probability ** settings.inverse_betteridge_factor
-        print(f"DEBUG: impact_probability after applying inverse Betteridge factor: {impact_probability}")
+        # print(f"DEBUG: impact_probability after applying inverse Betteridge factor: {impact_probability}")
 
     premium = impact_probability * coverage_amount
     return max(premium, settings.min_premium_amount)
@@ -125,7 +125,7 @@ def compute_esa_total_premium(esa_objects: EsaCoverage) -> EsaCoverageResponse:
             )
             coc = coverage_amount * annual_rate
             total_coc = coc * ((1 - (1 + settings.annual_rate_for_state_bonds) ** - years_of_coverage_interval)/settings.annual_rate_for_state_bonds) * (1 + settings.annual_rate_for_state_bonds)** - years_until_impact
-            print(f"DEBUG: obj={esa_obj.designation}, impact_p={impact_p}, palermo_scale={palermo_scale}, years_of_coverage_interval={years_of_coverage_interval}, years_until_impact={years_until_impact}, coc={coc}, total_coc={total_coc}")
+            # print(f"DEBUG: obj={esa_obj.designation}, impact_p={impact_p}, palermo_scale={palermo_scale}, years_of_coverage_interval={years_of_coverage_interval}, years_until_impact={years_until_impact}, coc={coc}, total_coc={total_coc}")
     
         elif obj.insurance_type == "exact":
             impact_p = esa_obj.impact_probability_max
@@ -139,7 +139,7 @@ def compute_esa_total_premium(esa_objects: EsaCoverage) -> EsaCoverageResponse:
             )
             coc = coverage_amount * annual_rate
             total_coc = coc/(1 + settings.annual_rate_for_state_bonds) ** years_until_impact
-            print(f"DEBUG: obj={esa_obj.designation}, impact_p={impact_p}, palermo_scale={palermo_scale}, years_until_impact={years_until_impact}, coc={coc}, total_coc={total_coc}")
+            # print(f"DEBUG: obj={esa_obj.designation}, impact_p={impact_p}, palermo_scale={palermo_scale}, years_until_impact={years_until_impact}, coc={coc}, total_coc={total_coc}")
             
         else:
             raise InsuranceTypeError(f"Unknown insurance type: {obj.insurance_type}. Must be either 'exact' or 'cum'.")
@@ -148,8 +148,8 @@ def compute_esa_total_premium(esa_objects: EsaCoverage) -> EsaCoverageResponse:
         megatonnes = _compute_megatonnes(esa_obj.velocity_km_s, esa_obj.diameter_m)
         impact_probability_on_asset = _compute_impact_probability_on_asset(impact_p, megatonnes, obj.coverage_type)
         premium = _compute_premium_per_object(impact_probability_on_asset, coverage_amount)
-        print(f"DEBUG: obj={esa_obj.designation}, impact_p={impact_p}, megatonnes={megatonnes}, impact_probability_on_asset={impact_probability_on_asset}, premium={premium}, total_coc={total_coc}")
-        print(f"DEBUG: obj={esa_obj.designation}, impact_p={impact_p}, impact_probability_on_asset={impact_probability_on_asset}, premium={premium}, total_coc={total_coc}")
+        # print(f"DEBUG: obj={esa_obj.designation}, impact_p={impact_p}, megatonnes={megatonnes}, impact_probability_on_asset={impact_probability_on_asset}, premium={premium}, total_coc={total_coc}")
+        # print(f"DEBUG: obj={esa_obj.designation}, impact_p={impact_p}, impact_probability_on_asset={impact_probability_on_asset}, premium={premium}, total_coc={total_coc}")
         # total_coc = 0.0
         # if obj.com:
         #     # using present value of annuity formula
@@ -231,7 +231,6 @@ def compute_nasa_total_premium(nasa_objects: NasaCoverage) -> NasaCoverageRespon
         per_obj_p_asset.append(impact_probability_on_asset)
         sum_p_assets += impact_probability_on_asset
         prob_no_claim *= (1.0 - min(1.0, impact_probability_on_asset))
-        print(f"DEBUG: obj={nasa_obj.neo_id}, impact_p={impact_p}, megatonnes={megatonnes}, impact_probability_on_asset={impact_probability_on_asset}, prob_no_claim={prob_no_claim}")
 
 
     p_total_real = 1.0 - prob_no_claim
@@ -255,7 +254,7 @@ def compute_nasa_total_premium(nasa_objects: NasaCoverage) -> NasaCoverageRespon
     )
 
     total_total_premium = (total_premium + coc)
-    print(f"DEBUG: total_premium={total_premium}, coc={coc}, total_total_premium={total_total_premium}, years_until={years_until}, discount_factor={discount_factor}")
+
 
     response_items = []
     for obj, p_asset in zip(nasa_objects.items, per_obj_p_asset):
