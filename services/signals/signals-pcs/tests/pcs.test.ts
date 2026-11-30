@@ -126,7 +126,8 @@ describe('GET /signals/top', () => {
     expect(body.items.map((i: { company_id: string }) => i.company_id)).toEqual(['Q1', 'Q3'])
     expect(body.items[0]).toMatchObject({ company_name: 'Alpha', market_cap: { amount: 1e12, currency: 'USD' }, sign: 'taurus', signal: 'buy', cached: false })
     expect(body.skipped).toEqual([{ company_id: 'Q2', company_name: 'Beta', reason: 'birth_date_unknown' }])
-    expect(calls).toContain('wikidata.top:9') // limit * 2 + 5 candidates, so skips do not leave the list short
+    expect(body.ranking_cached).toBe(false)
+    expect(calls).toContain('wikidata.top:25') // always the full candidate list, so skips never leave the answer short
     expect(calls.filter((c) => c === 'horoscopes.daily:taurus')).toHaveLength(1) // Alpha and Gamma share one source call
     expect(calls).not.toContain('cache.getSignal:Q4/' + TODAY) // companies beyond the limit are not touched
   })
@@ -148,16 +149,48 @@ describe('GET /signals/top', () => {
     expect(r.json().skipped).toEqual([{ company_id: 'Q2', company_name: 'Beta', reason: 'ceo_not_found' }])
   })
 
+  it('the ranking of the day is fetched from Wikidata once, stored, and then served from the cache for any limit', async () => {
+    const { app, calls, tops } = await setup({ top: candidates })
+    const first = await app.inject({ url: '/signals/top?limit=2' })
+    expect(first.json().ranking_cached).toBe(false)
+    expect(tops.get(TODAY)?.items.map((i) => i.id)).toEqual(['Q1', 'Q2', 'Q3', 'Q4', 'Q5']) // the full list, not just the first 2
+    expect(calls).toContain(`cache.putTop:${TODAY}`)
+
+    calls.length = 0
+    const second = await app.inject({ url: '/signals/top?limit=3' }) // a different limit, same cache entry
+    expect(second.json().ranking_cached).toBe(true)
+    expect(second.json().items.map((i: { company_id: string }) => i.company_id)).toEqual(['Q1', 'Q3', 'Q4'])
+    expect(calls.filter((c) => c.startsWith('wikidata.'))).toEqual([]) // Wikidata is not asked at all
+    expect(calls).not.toContain(`cache.putTop:${TODAY}`)
+  })
+
+  it('an empty ranking is not cached; with the cache down the ranking still comes from Wikidata every time', async () => {
+    const empty = await setup({ top: [] })
+    expect((await empty.app.inject({ url: '/signals/top' })).json()).toMatchObject({ items: [], skipped: [], ranking_cached: false })
+    expect(empty.tops.size).toBe(0)
+
+    const { app, state, calls } = await setup({ top: candidates })
+    state.cacheDown = true
+    for (let i = 0; i < 2; i++) expect((await app.inject({ url: '/signals/top?limit=2' })).json()).toMatchObject({ ranking_cached: false })
+    expect(calls.filter((c) => c === 'wikidata.top:25')).toHaveLength(2)
+  })
+
   it('defaults to 10 and 502s when Wikidata is down', async () => {
     const { app, calls, state } = await setup({ top: candidates })
     await app.inject({ url: '/signals/top' })
-    expect(calls).toContain('wikidata.top:25') // 10 * 2 + 5
+    expect(calls).toContain('wikidata.top:25')
     state.wikidataDown = true
     const r = await app.inject({ url: '/signals/top' })
-    expect([r.statusCode, r.json().error.message]).toEqual([502, 'wikidata-adapter unreachable'])
+    // the first call stored the ranking, so even now this one is served from the cache and never reaches Wikidata
+    expect([r.statusCode, r.json().ranking_cached]).toEqual([200, true])
+
+    const cold = await setup({ top: candidates })
+    cold.state.wikidataDown = true
+    const down = await cold.app.inject({ url: '/signals/top' })
+    expect([down.statusCode, down.json().error.message]).toEqual([502, 'wikidata-adapter unreachable'])
   })
 
-  it.each([['limit=0'], ['limit=26'], ['limit=x'], ['limit=1.5']])('422 for %s', async (qs) => {
+  it.each([['limit=0'], ['limit=16'], ['limit=x'], ['limit=1.5']])('422 for %s', async (qs) => {
     const { app } = await setup({ top: candidates })
     expect((await app.inject({ url: `/signals/top?${qs}` })).statusCode).toBe(422)
   })

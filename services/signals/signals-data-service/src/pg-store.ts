@@ -2,6 +2,7 @@ import type { Pool } from 'pg'
 import type { Store } from './types/store.ts'
 import type { StoredHoroscope } from './types/stored-horoscope.ts'
 import type { StoredSignal } from './types/stored-signal.ts'
+import type { StoredTop } from './types/stored-top.ts'
 
 type Row = Record<string, unknown>
 const iso = (d: unknown) => (d as Date).toISOString()
@@ -9,6 +10,9 @@ const iso = (d: unknown) => (d as Date).toISOString()
 const HOROSCOPE = 'sign, day::text AS date, text, fetched_at'
 const SIGNAL = 'company_id, day::text AS date, ceo_id, ceo_name, sign, horoscope_date::text AS horoscope_date, score, signal, computed_at'
 
+const TOP = 'day::text AS date, items, fetched_at'
+
+const top = (r: Row) => ({ ...r, fetched_at: iso(r.fetched_at) }) as unknown as StoredTop // pg parses JSONB into objects by itself
 const horoscope = (r: Row) => ({ ...r, fetched_at: iso(r.fetched_at) }) as unknown as StoredHoroscope
 const signal = (r: Row) => ({ ...r, computed_at: iso(r.computed_at) }) as unknown as StoredSignal
 
@@ -49,6 +53,21 @@ export function pgStore(pool: Pick<Pool, 'query'>): Store {
         [companyId, date, i.ceo_id, i.ceo_name, i.sign, i.horoscope_date, i.score, i.signal],
       )
       return signal(rows[0])
+    },
+
+    async getTop(date) {
+      const { rows } = await pool.query(`SELECT ${TOP} FROM top_companies WHERE day = $1`, [date])
+      return rows[0] ? top(rows[0]) : null
+    },
+
+    async putTop(date, items) {
+      const { rows } = await pool.query(
+        `INSERT INTO top_companies (day, items) VALUES ($1, $2::jsonb)
+         ON CONFLICT (day) DO UPDATE SET items = EXCLUDED.items, fetched_at = now()
+         RETURNING ${TOP}`,
+        [date, JSON.stringify(items)], // an array must be sent as JSON text: pg would turn a JS array into a PostgreSQL array
+      )
+      return top(rows[0])
     },
   }
 }

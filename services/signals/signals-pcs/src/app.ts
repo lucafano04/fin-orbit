@@ -73,15 +73,17 @@ const topSchema = {
   description:
     'Ranking comes from wikidata-adapter and is an approximation (see its docs: only part of the S&P 500 has a recent USD market cap on Wikidata). ' +
     'Companies whose CEO has no exact birth date cannot get a sign: they are listed in `skipped` and the next ones take their place. ' +
-    'Signals are computed in parallel. The ranking itself is not cached yet, so the call takes several seconds.',
-  querystring: { type: 'object', properties: { limit: { type: 'integer', minimum: 1, maximum: 25, default: 10 } } },
+    'Signals are computed in parallel. The first call of the day also fetches the ranking from Wikidata (several seconds, then cached in ' +
+    'signals-data-service for the rest of the day); later calls are served from PostgreSQL.',
+  querystring: { type: 'object', properties: { limit: { type: 'integer', minimum: 1, maximum: 15, default: 10 } } },
   response: {
     200: {
       type: 'object',
-      required: ['disclaimer', 'date', 'items', 'skipped'],
+      required: ['disclaimer', 'date', 'ranking_cached', 'items', 'skipped'],
       properties: {
         disclaimer: { type: 'string' },
         date: { ...date, description: 'Day of these signals (UTC)' },
+        ranking_cached: { type: 'boolean', description: "true when the day's market-cap ranking came from signals-data-service instead of Wikidata" },
         items: {
           type: 'array',
           description: 'Biggest market cap first',

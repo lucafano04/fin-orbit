@@ -8,6 +8,7 @@ import { pgStore } from '../src/pg-store.ts'
 import { migrate } from '../src/schema.ts'
 import type { SignalInput } from '../src/types/signal-input.ts'
 import type { Store } from '../src/types/store.ts'
+import type { TopCompany } from '../src/types/top-company.ts'
 
 const url = process.env.TEST_DATABASE_URL
 const input: SignalInput = { ceo_id: 'Q106028933', ceo_name: 'John Ternus', sign: 'taurus', horoscope_date: '2026-11-27', score: 0.5287, signal: 'buy' }
@@ -63,6 +64,31 @@ describe.skipIf(!url)('pgStore on real PostgreSQL', () => {
     expect(second).toMatchObject({ signal: 'sell', score: -0.4, ceo_name: null })
     expect(await store.getSignal('Q312', '2026-11-28')).toBeNull()
     expect(await store.getSignal('Q2283', '2026-11-27')).toBeNull()
+  })
+
+  it('top ranking: JSONB round trip keeps order, nulls and numbers; upsert replaces the day; one row per day', async () => {
+    const entry = (id: string, amount: number, ceo: TopCompany['ceo']): TopCompany => ({ id, name: `Co ${id}`, ceo, market_cap: { amount, currency: 'USD', as_of: '2026-11-30' } })
+    const items = [
+      entry('Q312', 5177000000000, { id: 'Q1', name: 'John', birth_date: '1975-05-19', birth_date_precision: 'day' }),
+      entry('Q790060', 1453000000000.5, { id: 'Q2', name: null, birth_date: null, birth_date_precision: 'year' }),
+      entry('Q3', 1, null),
+    ]
+    expect(await store.getTop('2026-11-30')).toBeNull()
+    const first = await store.putTop('2026-11-30', items)
+    expect(first.date).toBe('2026-11-30')
+    expect(first.items).toEqual(items) // a JS array must reach PostgreSQL as a JSON array, not as a PostgreSQL array
+    expect(await store.getTop('2026-11-30')).toEqual(first)
+
+    const second = await store.putTop('2026-11-30', items.slice(0, 1))
+    expect(second.items).toHaveLength(1)
+    expect(new Date(second.fetched_at).getTime()).toBeGreaterThanOrEqual(new Date(first.fetched_at).getTime())
+    expect((await pool.query('SELECT count(*)::int AS n FROM top_companies')).rows[0].n).toBe(1)
+    expect(await store.getTop('2026-12-01')).toBeNull()
+  })
+
+  it('the database refuses an empty or non-array ranking', async () => {
+    await expect(store.putTop('2026-11-28', [])).rejects.toThrow()
+    await expect(pool.query(`INSERT INTO top_companies (day, items) VALUES ('2026-11-28', '{"a":1}')`)).rejects.toThrow()
   })
 
   it('the database itself rejects values outside the contract', async () => {

@@ -13,7 +13,13 @@ import type { SignalInput } from './types/signal-input.ts'
 import type { SignalResult } from './types/signal-result.ts'
 import type { Skipped } from './types/skipped.ts'
 import type { StoredSignal } from './types/stored-signal.ts'
+import type { TopCompanyInfo } from './types/top-company-info.ts'
 import type { TopSignalResult } from './types/top-signal-result.ts'
+
+// Candidates asked to Wikidata once a day. Measured 2026-11-30: 15 or 25 companies answer in ~3.5 s, 30 took 15 s and
+// 50 hit the adapter's 20 s query timeout. About 30 % of the CEOs have no exact birth date and are skipped, so 25
+// candidates fill a top 15 (the maximum `limit`); see app.ts.
+const CANDIDATES = 25
 
 type Log = { warn(obj: unknown, msg?: string): void }
 // one per request: the day, the request id, the horoscopes already asked for (several CEOs share a sign) and
@@ -78,11 +84,21 @@ export function createFlow(c: Clients, now: () => Date, log: Log) {
     return company ? compute(company, ctx) : { ok: false, reason: 'company_not_found' }
   }
 
-  // Top companies by market cap. Asks for more candidates than `limit` because some CEOs have no exact birth date
-  // (no sign); those are reported in `skipped` instead of silently disappearing. The signals run in parallel.
-  async function top(limit: number, reqId: string): Promise<{ date: string; items: TopSignalResult[]; skipped: Skipped[] }> {
+  // The market-cap ranking of the day: from the cache, else from Wikidata (5-10 s, and rate limited) and then stored.
+  // Always the full candidate list: any `limit` is served from the same cache entry.
+  async function rankingOf(ctx: Ctx): Promise<{ candidates: TopCompanyInfo[]; cached: boolean }> {
+    const hit = await viaCache(ctx, 'getTop', () => c.cache.getTop(ctx.today, ctx.reqId), null)
+    if (hit) return { candidates: hit.items, cached: true }
+    const candidates = await c.wikidata.top(CANDIDATES, ctx.reqId)
+    if (candidates.length) await viaCache(ctx, 'putTop', () => c.cache.putTop(ctx.today, candidates, ctx.reqId), null) // an empty ranking is not worth caching
+    return { candidates, cached: false }
+  }
+
+  // Top companies by market cap. The ranking holds more candidates than `limit` because some CEOs have no exact
+  // birth date (no sign); those are reported in `skipped` instead of silently disappearing. Signals run in parallel.
+  async function top(limit: number, reqId: string): Promise<{ date: string; ranking_cached: boolean; items: TopSignalResult[]; skipped: Skipped[] }> {
     const ctx = newCtx(reqId)
-    const candidates = await c.wikidata.top(Math.min(50, limit * 2 + 5), reqId)
+    const { candidates, cached: rankingCached } = await rankingOf(ctx)
     const selected: typeof candidates = []
     const skipped: Skipped[] = []
     for (const co of candidates) {
@@ -102,7 +118,7 @@ export function createFlow(c: Clients, now: () => Date, log: Log) {
       if (out.ok) items.push({ ...out.result, company_name: co.name, market_cap: co.market_cap })
       else skipped.push({ company_id: co.id, company_name: co.name, reason: out.reason })
     }
-    return { date: ctx.today, items, skipped }
+    return { date: ctx.today, ranking_cached: rankingCached, items, skipped }
   }
 
   return { forCompany, top }

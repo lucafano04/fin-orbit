@@ -1,5 +1,5 @@
 // signals-data-service (Data layer, Signals area, port 8203): PostgreSQL cache of the horoscope of each sign
-// and of the final signal of each company, one entry per day. It never calls external APIs: the PCS decides
+// of the final signal of each company and of the market-cap ranking, one entry per day. It never calls external APIs: the PCS decides
 // on a miss (GET -> 404), fetches through the adapters, then stores (PUT). Not exposed by nginx.
 //   npm run dev        -> http://localhost:8203 (needs DATABASE_URL, e.g. postgresql://signals:<pw>@localhost:5432/signals)
 //   npm test           -> API tests on an in-memory store; set TEST_DATABASE_URL to also test the real SQL
@@ -14,6 +14,7 @@ import { SIGNS } from './signs.ts'
 import type { Sign } from './types/sign.ts'
 import type { SignalInput } from './types/signal-input.ts'
 import type { Store } from './types/store.ts'
+import type { TopCompany } from './types/top-company.ts'
 
 const errorSchema = {
   type: 'object',
@@ -86,6 +87,53 @@ const putSignalSchema = {
   response: { 200: signalOut, 422: errorSchema },
 } as const
 
+const topItem = {
+  type: 'object',
+  required: ['id', 'name', 'ceo', 'market_cap'],
+  properties: {
+    id: companyId,
+    name: { type: 'string', nullable: true, maxLength: 200 },
+    ceo: {
+      type: 'object',
+      nullable: true,
+      required: ['id', 'name', 'birth_date', 'birth_date_precision'],
+      properties: {
+        id: { type: 'string', pattern: '^Q[1-9][0-9]{0,9}$' },
+        name: { type: 'string', nullable: true, maxLength: 200 },
+        birth_date: { type: 'string', format: 'date', nullable: true },
+        birth_date_precision: { type: 'string', nullable: true, enum: ['day', 'month', 'year', null] },
+      },
+    },
+    market_cap: {
+      type: 'object',
+      required: ['amount', 'currency', 'as_of'],
+      properties: { amount: { type: 'number', minimum: 0, examples: [5177000000000] }, currency: { type: 'string', enum: ['USD'] }, as_of: date },
+    },
+  },
+} as const
+
+const topParams = { type: 'object', required: ['date'], properties: { date } } as const
+const topOut = {
+  type: 'object',
+  required: ['date', 'items', 'fetched_at'],
+  properties: { date, items: { type: 'array', description: 'Biggest market cap first', items: topItem }, fetched_at: timestamp },
+} as const
+
+const getTopSchema = {
+  summary: 'Cached market-cap ranking of a day',
+  description: '404 `not_found` on a miss: the PCS then asks wikidata-adapter (several seconds) and stores the answer with PUT.',
+  params: topParams,
+  response: { 200: topOut, 404: errorSchema, 422: errorSchema },
+} as const
+
+const putTopSchema = {
+  summary: 'Store (or overwrite) the market-cap ranking of a day',
+  description: 'Idempotent upsert, always 200. An empty ranking is refused (422): there is nothing worth caching.',
+  params: topParams,
+  body: { type: 'object', required: ['items'], properties: { items: { type: 'array', minItems: 1, maxItems: 50, items: topItem } } },
+  response: { 200: topOut, 422: errorSchema },
+} as const
+
 const HTTP_CODES: Record<number, string> = { 400: 'bad_request', 404: 'not_found', 405: 'method_not_allowed', 413: 'payload_too_large' }
 
 export async function buildApp(opts: { logger?: boolean; store: Store }) {
@@ -137,6 +185,14 @@ export async function buildApp(opts: { logger?: boolean; store: Store }) {
   })
   app.put<{ Params: { company_id: string; date: string }; Body: SignalInput }>('/signals/:company_id/:date', { schema: putSignalSchema }, async (req) =>
     store.putSignal(req.params.company_id, req.params.date, { ...req.body, ceo_name: req.body.ceo_name ?? null }),
+  )
+
+  app.get<{ Params: { date: string } }>('/top-companies/:date', { schema: getTopSchema }, async (req, reply) => {
+    const hit = await store.getTop(req.params.date)
+    return hit ?? reply.status(404).send(envelope(req.id, 'not_found', 'ranking not cached'))
+  })
+  app.put<{ Params: { date: string }; Body: { items: TopCompany[] } }>('/top-companies/:date', { schema: putTopSchema }, async (req) =>
+    store.putTop(req.params.date, req.body.items),
   )
 
   return app

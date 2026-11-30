@@ -4,6 +4,7 @@ import type { CompanyInfo } from '../src/types/company-info.ts'
 import type { Sign } from '../src/types/sign.ts'
 import type { StoredHoroscope } from '../src/types/stored-horoscope.ts'
 import type { StoredSignal } from '../src/types/stored-signal.ts'
+import type { StoredTop } from '../src/types/stored-top.ts'
 import type { TopCompanyInfo } from '../src/types/top-company-info.ts'
 
 export const NOW = new Date('2026-11-30T10:00:00Z')
@@ -23,6 +24,7 @@ export function fakes(data: { companies?: CompanyInfo[]; top?: TopCompanyInfo[];
   const state = { cacheDown: false, sentimentDown: false, wikidataDown: false, horoscopeDown: false }
   const horoscopes = new Map<string, StoredHoroscope>()
   const signals = new Map<string, StoredSignal>()
+  const tops = new Map<string, StoredTop>()
   const log = (call: string, reqId: string) => (calls.push(call), reqIds.add(reqId))
   const cache = (call: string, reqId: string) => {
     log(call, reqId)
@@ -51,6 +53,16 @@ export function fakes(data: { companies?: CompanyInfo[]; top?: TopCompanyInfo[];
       },
     },
     cache: {
+      async getTop(date, reqId) {
+        cache(`cache.getTop:${date}`, reqId)
+        return tops.get(date) ?? null
+      },
+      async putTop(date, items, reqId) {
+        cache(`cache.putTop:${date}`, reqId)
+        const row = { date, items, fetched_at: NOW.toISOString() }
+        tops.set(date, row)
+        return row
+      },
       async getHoroscope(sign, date, reqId) {
         cache(`cache.getHoroscope:${sign}/${date}`, reqId)
         return horoscopes.get(`${sign}/${date}`) ?? null
@@ -80,5 +92,5 @@ export function fakes(data: { companies?: CompanyInfo[]; top?: TopCompanyInfo[];
       },
     },
   }
-  return { clients, calls, reqIds, state, horoscopes, signals }
+  return { clients, calls, reqIds, state, horoscopes, signals, tops }
 }
