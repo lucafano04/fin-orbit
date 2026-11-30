@@ -21,6 +21,7 @@ def _to_response(quote: Quote) -> QuoteResponse:
     expires = _ensure_utc(quote.expires_at)
     return QuoteResponse(
         id=quote.id,
+        user_id=quote.user_id,
         quote_type=quote.quote_type,
         total_premium=quote.total_premium,
         status=quote.status,

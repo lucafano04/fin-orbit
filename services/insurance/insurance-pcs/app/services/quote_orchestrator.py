@@ -10,6 +10,12 @@ class AsteroidNotFoundError(Exception):
         super().__init__(f"ESA asteroids not found: {', '.join(missing)}")
 
 
+class QuoteNotFoundError(Exception):
+    def __init__(self, quote_id: str):
+        self.quote_id = quote_id
+        super().__init__(f"Quote {quote_id} not found")
+
+
 
 
 async def create_range_quote(body: RangeQuoteRequest, request_id: str, user_id: str | None = None) -> QuoteResponse:
@@ -142,3 +148,15 @@ async def create_esa_quote(body: EsaQuoteRequest, request_id: str, user_id: str 
         ttl_minutes=30,
     )
     return await data_service_client.save_quote(qoute_create, request_id=request_id)
+
+
+async def get_quote(quote_id: str, request_id: str, user_id: str | None = None) -> QuoteResponse:
+    quote = await data_service_client.get_quote(quote_id, request_id=request_id, user_id=user_id)
+    if quote is None:
+        raise QuoteNotFoundError(quote_id)
+
+    quote_user_id = quote.get("user_id")
+    if quote_user_id is not None and (user_id is None or str(quote_user_id) != str(user_id)):
+        raise QuoteNotFoundError(quote_id)
+
+    return quote

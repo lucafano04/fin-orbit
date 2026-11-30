@@ -87,3 +87,20 @@ async def quote_range(
         return _validation_err(e, request_id)
     except premium_client.PremiumServiceError as e:
         return _err(502, "premium_service_error", str(e), request_id)
+
+
+@router.get(
+    "/{quote_id}",
+    response_model=QuoteResponse,
+    responses={404: {"model": ErrorResponse, "description": "Quote not found"}},
+)
+async def get_quote(
+    quote_id: str,
+    request: Request,
+    user_id: str | None = Depends(get_current_user_id),
+):
+    request_id = request.headers.get("X-Request-Id", str(uuid4()))
+    try:
+        return await quote_orchestrator.get_quote(quote_id, request_id, user_id=user_id)
+    except quote_orchestrator.QuoteNotFoundError as e:
+        return _err(404, "not_found", str(e), request_id)

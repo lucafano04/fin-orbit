@@ -141,3 +141,28 @@ async def save_quote(body: QuoteCreate, request_id: str) -> QuoteResponse:
     if resp.status_code >= 400:
         _raise_validation_or_error(resp, "Failed to save quote")
     return resp.json()
+
+
+async def get_quote(
+    quote_id: str,
+    request_id: str,
+    user_id: str | None = None,
+) -> dict[str, Any] | None:
+    headers: dict[str, str] = {"X-Request-Id": request_id}
+    if user_id:
+        headers["X-User-Id"] = user_id
+
+    async with httpx2.AsyncClient(timeout=settings.http_timeout_seconds) as client:
+        try:
+            resp = await client.get(
+                f"{settings.data_service_url}/quotes/{quote_id}",
+                headers=headers,
+            )
+        except httpx2.HTTPError as exc:
+            raise DataServiceError(f"Data service unreachable: {exc}") from exc
+
+    if resp.status_code == 404:
+        return None
+    if resp.status_code >= 400:
+        _raise_validation_or_error(resp, "Failed to fetch quote")
+    return resp.json()

@@ -51,6 +51,7 @@ class QuoteCreate(BaseModel):
 
 class QuoteResponse(BaseModel):
     id: UUID
+    user_id: UUID | None = None
     quote_type: Literal["esa", "range"]
     total_premium: float
     created_at: datetime
