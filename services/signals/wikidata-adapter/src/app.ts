@@ -4,11 +4,12 @@
 //   npm run openapi    -> regenerate docs/api/wikidata-adapter.openapi.json (commit it when the API changes)
 //   curl 'localhost:8201/companies?ids=Q312,Q2283'      (Q312 = Apple, Q2283 = Microsoft; the query takes a few seconds)
 //   curl 'localhost:8201/companies/top?limit=10'        (S&P 500 by Wikidata market cap, with CEO; 2 queries)
-// Env: WIKIDATA_USER_AGENT (Wikimedia asks for a descriptive UA, ideally with contact info), WIKIDATA_TIMEOUT_MS (default 20000).
+// Env: WIKIDATA_USER_AGENT (Wikimedia asks for a descriptive UA, ideally with contact info), WIKIDATA_TIMEOUT_MS (per attempt, default 20000). 429/502/503/504 are retried at most twice within 22 s in total.
 import { randomUUID } from 'node:crypto'
 import Fastify from 'fastify'
 import swagger from '@fastify/swagger'
 import swaggerUi from '@fastify/swagger-ui'
+import { documented, examples } from './examples.ts'
 import { sparqlClient, buildQuery, buildTopQuery, pickMarketCaps, toCompanies } from './wikidata.ts'
 import type { RunQuery } from './types/run-query.ts'
 import type { TopCompany } from './types/top-company.ts'
@@ -104,7 +105,7 @@ export async function buildApp(opts: { logger?: boolean; runQuery?: RunQuery; no
   const now = opts.now ?? (() => new Date())
   const runQuery =
     opts.runQuery ?? sparqlClient({ userAgent: process.env.WIKIDATA_USER_AGENT, timeoutMs: Number(process.env.WIKIDATA_TIMEOUT_MS ?? 20000) })
-  const app = Fastify({ logger: opts.logger ?? false, requestIdHeader: 'x-request-id', genReqId: () => randomUUID() })
+  const app = Fastify({ logger: opts.logger ?? false, requestIdHeader: 'x-request-id', genReqId: () => randomUUID(), ajv: { customOptions: { keywords: ['example'] } } })
 
   await app.register(swagger, {
     openapi: { info: { title: 'wikidata-adapter', version: '0.1.0', description: 'Adapter service of the Signals area: Wikidata -> normalised company/CEO JSON.' } },
@@ -128,11 +129,11 @@ export async function buildApp(opts: { logger?: boolean; runQuery?: RunQuery; no
 
   app.get('/health', { schema: { hide: true } }, async () => ({ status: 'ok' }))
   app.get('/openapi.json', { schema: { hide: true } }, async () => app.swagger())
-  app.get<{ Querystring: { ids: string } }>('/companies', { schema: listSchema }, async (req) => {
+  app.get<{ Querystring: { ids: string } }>('/companies', { schema: documented(listSchema, examples.list) }, async (req) => {
     const ids = [...new Set(req.query.ids.split(','))]
     return { items: toCompanies(await runQuery(buildQuery(ids)), ids) }
   })
-  app.get<{ Querystring: { limit: number; max_age_days: number } }>('/companies/top', { schema: topSchema }, async (req) => {
+  app.get<{ Querystring: { limit: number; max_age_days: number } }>('/companies/top', { schema: documented(topSchema, examples.top) }, async (req) => {
     const since = new Date(now().getTime() - req.query.max_age_days * 86_400_000)
     const caps = pickMarketCaps(await runQuery(buildTopQuery(since))).slice(0, req.query.limit)
     if (!caps.length) return { items: [] }

@@ -201,6 +201,60 @@
                         }
                       }
                     }
+                  },
+                  "example": {
+                    "disclaimer": "Entertainment only: fictional signals derived from horoscopes, not financial advice.",
+                    "date": "2026-11-30",
+                    "ranking_cached": true,
+                    "items": [
+                      {
+                        "company_id": "Q312",
+                        "date": "2026-11-30",
+                        "ceo": {
+                          "id": "Q106028933",
+                          "name": "John Ternus"
+                        },
+                        "sign": "taurus",
+                        "horoscope_date": "2026-11-30",
+                        "score": 0.183,
+                        "signal": "sell",
+                        "computed_at": "2026-11-30T13:22:36.351Z",
+                        "cached": true,
+                        "company_name": "Apple Inc.",
+                        "market_cap": {
+                          "amount": 5177000000000,
+                          "currency": "USD",
+                          "as_of": "2026-11-14"
+                        }
+                      },
+                      {
+                        "company_id": "Q2283",
+                        "date": "2026-11-30",
+                        "ceo": {
+                          "id": "Q7426870",
+                          "name": "Satya Nadella"
+                        },
+                        "sign": "leo",
+                        "horoscope_date": "2026-11-30",
+                        "score": 0.6554,
+                        "signal": "buy",
+                        "computed_at": "2026-11-30T13:22:38.120Z",
+                        "cached": true,
+                        "company_name": "Microsoft",
+                        "market_cap": {
+                          "amount": 3890000000000,
+                          "currency": "USD",
+                          "as_of": "2026-11-14"
+                        }
+                      }
+                    ],
+                    "skipped": [
+                      {
+                        "company_id": "Q790060",
+                        "company_name": "Broadcom",
+                        "reason": "birth_date_unknown"
+                      }
+                    ]
                   }
                 }
               }
@@ -235,6 +289,13 @@
                         }
                       }
                     }
+                  },
+                  "example": {
+                    "error": {
+                      "code": "validation_error",
+                      "message": "querystring/limit must be <= 15",
+                      "request_id": "7c1f0e52-2d0c-4a3e-9b66-0a3f4d6f9a10"
+                    }
                   }
                 }
               }
@@ -268,6 +329,13 @@
                           "type": "string"
                         }
                       }
+                    }
+                  },
+                  "example": {
+                    "error": {
+                      "code": "upstream_error",
+                      "message": "wikidata-adapter responded 502",
+                      "request_id": "7c1f0e52-2d0c-4a3e-9b66-0a3f4d6f9a10"
                     }
                   }
                 }
@@ -376,6 +444,21 @@
                       "type": "boolean",
                       "description": "true when it was read from signals-data-service instead of being computed now"
                     }
+                  },
+                  "example": {
+                    "disclaimer": "Entertainment only: fictional signals derived from horoscopes, not financial advice.",
+                    "company_id": "Q312",
+                    "date": "2026-11-30",
+                    "ceo": {
+                      "id": "Q106028933",
+                      "name": "John Ternus"
+                    },
+                    "sign": "taurus",
+                    "horoscope_date": "2026-11-30",
+                    "score": 0.183,
+                    "signal": "sell",
+                    "computed_at": "2026-11-30T13:22:36.351Z",
+                    "cached": false
                   }
                 }
               }
@@ -409,6 +492,13 @@
                           "type": "string"
                         }
                       }
+                    }
+                  },
+                  "example": {
+                    "error": {
+                      "code": "not_found",
+                      "message": "company not found on Wikidata (or not a business)",
+                      "request_id": "7c1f0e52-2d0c-4a3e-9b66-0a3f4d6f9a10"
                     }
                   }
                 }
@@ -444,6 +534,13 @@
                         }
                       }
                     }
+                  },
+                  "example": {
+                    "error": {
+                      "code": "birth_date_unknown",
+                      "message": "the CEO has no exact birth date on Wikidata, so there is no zodiac sign",
+                      "request_id": "7c1f0e52-2d0c-4a3e-9b66-0a3f4d6f9a10"
+                    }
                   }
                 }
               }
@@ -477,6 +574,13 @@
                           "type": "string"
                         }
                       }
+                    }
+                  },
+                  "example": {
+                    "error": {
+                      "code": "upstream_error",
+                      "message": "wikidata-adapter timed out",
+                      "request_id": "7c1f0e52-2d0c-4a3e-9b66-0a3f4d6f9a10"
                     }
                   }
                 }
@@ -631,6 +735,38 @@
                         }
                       }
                     }
+                  },
+                  "example": {
+                    "disclaimer": "Entertainment only: fictional signals derived from horoscopes, not financial advice.",
+                    "items": [
+                      {
+                        "company_id": "Q312",
+                        "company_name": "Apple Inc.",
+                        "added_at": "2026-11-30T15:35:05.698Z",
+                        "signal": {
+                          "company_id": "Q312",
+                          "date": "2026-11-30",
+                          "ceo": {
+                            "id": "Q106028933",
+                            "name": "John Ternus"
+                          },
+                          "sign": "taurus",
+                          "horoscope_date": "2026-11-30",
+                          "score": 0.183,
+                          "signal": "sell",
+                          "computed_at": "2026-11-30T13:22:36.351Z",
+                          "cached": true
+                        },
+                        "unavailable_reason": null
+                      },
+                      {
+                        "company_id": "Q790060",
+                        "company_name": "Broadcom",
+                        "added_at": "2026-11-30T15:36:12.100Z",
+                        "signal": null,
+                        "unavailable_reason": "birth_date_unknown"
+                      }
+                    ]
                   }
                 }
               }
@@ -665,6 +801,13 @@
                         }
                       }
                     }
+                  },
+                  "example": {
+                    "error": {
+                      "code": "unauthorized",
+                      "message": "missing or invalid session",
+                      "request_id": "7c1f0e52-2d0c-4a3e-9b66-0a3f4d6f9a10"
+                    }
                   }
                 }
               }
@@ -698,6 +841,13 @@
                           "type": "string"
                         }
                       }
+                    }
+                  },
+                  "example": {
+                    "error": {
+                      "code": "upstream_error",
+                      "message": "auth-service unreachable",
+                      "request_id": "7c1f0e52-2d0c-4a3e-9b66-0a3f4d6f9a10"
                     }
                   }
                 }
@@ -760,6 +910,11 @@
                       "type": "string",
                       "example": "2026-11-30T09:12:00.000Z"
                     }
+                  },
+                  "example": {
+                    "company_id": "Q312",
+                    "company_name": "Apple Inc.",
+                    "added_at": "2026-11-30T15:35:05.698Z"
                   }
                 }
               }
@@ -793,6 +948,13 @@
                           "type": "string"
                         }
                       }
+                    }
+                  },
+                  "example": {
+                    "error": {
+                      "code": "unauthorized",
+                      "message": "missing or invalid session",
+                      "request_id": "7c1f0e52-2d0c-4a3e-9b66-0a3f4d6f9a10"
                     }
                   }
                 }
@@ -828,6 +990,13 @@
                         }
                       }
                     }
+                  },
+                  "example": {
+                    "error": {
+                      "code": "not_found",
+                      "message": "company not found on Wikidata (or not a business)",
+                      "request_id": "7c1f0e52-2d0c-4a3e-9b66-0a3f4d6f9a10"
+                    }
                   }
                 }
               }
@@ -861,6 +1030,13 @@
                           "type": "string"
                         }
                       }
+                    }
+                  },
+                  "example": {
+                    "error": {
+                      "code": "favourites_limit_reached",
+                      "message": "at most 50 favourites per user",
+                      "request_id": "7c1f0e52-2d0c-4a3e-9b66-0a3f4d6f9a10"
                     }
                   }
                 }
@@ -896,6 +1072,13 @@
                         }
                       }
                     }
+                  },
+                  "example": {
+                    "error": {
+                      "code": "validation_error",
+                      "message": "params/company_id must match pattern \"^Q[1-9][0-9]{0,9}$\"",
+                      "request_id": "7c1f0e52-2d0c-4a3e-9b66-0a3f4d6f9a10"
+                    }
                   }
                 }
               }
@@ -929,6 +1112,13 @@
                           "type": "string"
                         }
                       }
+                    }
+                  },
+                  "example": {
+                    "error": {
+                      "code": "upstream_error",
+                      "message": "wikidata-adapter timed out",
+                      "request_id": "7c1f0e52-2d0c-4a3e-9b66-0a3f4d6f9a10"
                     }
                   }
                 }
@@ -994,6 +1184,13 @@
                         }
                       }
                     }
+                  },
+                  "example": {
+                    "error": {
+                      "code": "unauthorized",
+                      "message": "missing or invalid session",
+                      "request_id": "7c1f0e52-2d0c-4a3e-9b66-0a3f4d6f9a10"
+                    }
                   }
                 }
               }
@@ -1028,6 +1225,13 @@
                         }
                       }
                     }
+                  },
+                  "example": {
+                    "error": {
+                      "code": "validation_error",
+                      "message": "params/company_id must match pattern \"^Q[1-9][0-9]{0,9}$\"",
+                      "request_id": "7c1f0e52-2d0c-4a3e-9b66-0a3f4d6f9a10"
+                    }
                   }
                 }
               }
@@ -1061,6 +1265,13 @@
                           "type": "string"
                         }
                       }
+                    }
+                  },
+                  "example": {
+                    "error": {
+                      "code": "upstream_error",
+                      "message": "signals-data-service unreachable",
+                      "request_id": "7c1f0e52-2d0c-4a3e-9b66-0a3f4d6f9a10"
                     }
                   }
                 }

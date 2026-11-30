@@ -11,6 +11,7 @@ import { randomUUID } from 'node:crypto'
 import Fastify from 'fastify'
 import swagger from '@fastify/swagger'
 import swaggerUi from '@fastify/swagger-ui'
+import { documented, examples } from './examples.ts'
 import { SIGNS } from './signs.ts'
 import type { Sign } from './types/sign.ts'
 import type { SignalInput } from './types/signal-input.ts'
@@ -169,7 +170,7 @@ const HTTP_CODES: Record<number, string> = { 400: 'bad_request', 404: 'not_found
 
 export async function buildApp(opts: { logger?: boolean; store: Store }) {
   const { store } = opts
-  const app = Fastify({ logger: opts.logger ?? false, requestIdHeader: 'x-request-id', genReqId: () => randomUUID() })
+  const app = Fastify({ logger: opts.logger ?? false, requestIdHeader: 'x-request-id', genReqId: () => randomUUID(), ajv: { customOptions: { keywords: ['example'] } } })
 
   await app.register(swagger, {
     openapi: { info: { title: 'signals-data-service', version: '0.1.0', description: 'Data service of the Signals area: PostgreSQL cache of horoscopes and final signals.' } },
@@ -202,39 +203,39 @@ export async function buildApp(opts: { logger?: boolean; store: Store }) {
   })
   app.get('/openapi.json', { schema: { hide: true } }, async () => app.swagger())
 
-  app.get<{ Params: { sign: Sign; date: string } }>('/horoscopes/:sign/:date', { schema: getHoroscopeSchema }, async (req, reply) => {
+  app.get<{ Params: { sign: Sign; date: string } }>('/horoscopes/:sign/:date', { schema: documented(getHoroscopeSchema, examples.getHoroscope) }, async (req, reply) => {
     const hit = await store.getHoroscope(req.params.sign, req.params.date)
     return hit ?? reply.status(404).send(envelope(req.id, 'not_found', 'horoscope not cached'))
   })
-  app.put<{ Params: { sign: Sign; date: string }; Body: { text: string } }>('/horoscopes/:sign/:date', { schema: putHoroscopeSchema }, async (req) =>
+  app.put<{ Params: { sign: Sign; date: string }; Body: { text: string } }>('/horoscopes/:sign/:date', { schema: documented(putHoroscopeSchema, examples.putHoroscope) }, async (req) =>
     store.putHoroscope(req.params.sign, req.params.date, req.body.text),
   )
 
-  app.get<{ Params: { company_id: string; date: string } }>('/signals/:company_id/:date', { schema: getSignalSchema }, async (req, reply) => {
+  app.get<{ Params: { company_id: string; date: string } }>('/signals/:company_id/:date', { schema: documented(getSignalSchema, examples.getSignal) }, async (req, reply) => {
     const hit = await store.getSignal(req.params.company_id, req.params.date)
     return hit ?? reply.status(404).send(envelope(req.id, 'not_found', 'signal not cached'))
   })
-  app.put<{ Params: { company_id: string; date: string }; Body: SignalInput }>('/signals/:company_id/:date', { schema: putSignalSchema }, async (req) =>
+  app.put<{ Params: { company_id: string; date: string }; Body: SignalInput }>('/signals/:company_id/:date', { schema: documented(putSignalSchema, examples.putSignal) }, async (req) =>
     store.putSignal(req.params.company_id, req.params.date, { ...req.body, ceo_name: req.body.ceo_name ?? null }),
   )
 
-  app.get<{ Params: { date: string } }>('/top-companies/:date', { schema: getTopSchema }, async (req, reply) => {
+  app.get<{ Params: { date: string } }>('/top-companies/:date', { schema: documented(getTopSchema, examples.getTop) }, async (req, reply) => {
     const hit = await store.getTop(req.params.date)
     return hit ?? reply.status(404).send(envelope(req.id, 'not_found', 'ranking not cached'))
   })
-  app.put<{ Params: { date: string }; Body: { items: TopCompany[] } }>('/top-companies/:date', { schema: putTopSchema }, async (req) =>
+  app.put<{ Params: { date: string }; Body: { items: TopCompany[] } }>('/top-companies/:date', { schema: documented(putTopSchema, examples.putTop) }, async (req) =>
     store.putTop(req.params.date, req.body.items),
   )
 
-  app.get<{ Params: { user_id: string } }>('/users/:user_id/favourites', { schema: listFavouritesSchema }, async (req) => ({
+  app.get<{ Params: { user_id: string } }>('/users/:user_id/favourites', { schema: documented(listFavouritesSchema, examples.listFavourites) }, async (req) => ({
     items: await store.listFavourites(req.params.user_id),
   }))
   app.put<{ Params: { user_id: string; company_id: string }; Body: { company_name?: string | null } }>(
     '/users/:user_id/favourites/:company_id',
-    { schema: putFavouriteSchema },
+    { schema: documented(putFavouriteSchema, examples.putFavourite) },
     async (req) => store.putFavourite(req.params.user_id, req.params.company_id, req.body?.company_name ?? null),
   )
-  app.delete<{ Params: { user_id: string; company_id: string } }>('/users/:user_id/favourites/:company_id', { schema: deleteFavouriteSchema }, async (req, reply) => {
+  app.delete<{ Params: { user_id: string; company_id: string } }>('/users/:user_id/favourites/:company_id', { schema: documented(deleteFavouriteSchema, examples.deleteFavourite) }, async (req, reply) => {
     await store.deleteFavourite(req.params.user_id, req.params.company_id)
     return reply.status(204).send()
   })

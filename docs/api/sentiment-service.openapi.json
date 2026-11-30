@@ -29,6 +29,9 @@
                     "pattern": "\\S",
                     "example": "A great day for new beginnings."
                   }
+                },
+                "example": {
+                  "text": "Today brings wonderful opportunities and great happiness. Your hard work will be rewarded with success. Love and luck are on your side. Enjoy a fantastic evening with friends."
                 }
               }
             }
@@ -58,6 +61,10 @@
                         "sell"
                       ]
                     }
+                  },
+                  "example": {
+                    "score": 0.8411,
+                    "signal": "buy"
                   }
                 }
               }
@@ -91,6 +98,13 @@
                           "type": "string"
                         }
                       }
+                    }
+                  },
+                  "example": {
+                    "error": {
+                      "code": "validation_error",
+                      "message": "body/text must match pattern \"S\"",
+                      "request_id": "7c1f0e52-2d0c-4a3e-9b66-0a3f4d6f9a10"
                     }
                   }
                 }
