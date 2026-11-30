@@ -17,14 +17,20 @@ from app.core.config import (
 )
 
 bearer_scheme = HTTPBearer()
-jwks_client = PyJWKClient(TELEGRAM_JWKS_URL)
+
+# PyJWKClient uses urllib internally. Telegram's JWKS endpoint returns gzip-
+# compressed bodies even when the client doesn't advertise gzip support, and
+# PyJWKClient doesn't decompress — causing a UnicodeDecodeError on json.load.
+# Setting "Accept-Encoding: identity" tells the server not to compress.
+jwks_client = PyJWKClient(
+    TELEGRAM_JWKS_URL,
+    headers={"Accept-Encoding": "identity"},
+)
 
 
 def verify_telegram_id_token(id_token: str) -> dict:
     try:
-        # print(f"Verifying Telegram id_token: {id_token}")
         signing_key = jwks_client.get_signing_key_from_jwt(id_token)
-        # print(f"Telegram signing key: {signing_key.key}")
         return jwt.decode(
             id_token,
             signing_key.key,
@@ -32,6 +38,8 @@ def verify_telegram_id_token(id_token: str) -> dict:
             audience=TELEGRAM_CLIENT_ID,
             issuer=TELEGRAM_ISSUER,
         )
+    except jwt.PyJWKClientConnectionError as e:
+        raise HTTPException(status_code=502, detail=f"Unable to verify Telegram id_token: {e}")
     except jwt.PyJWTError as e:
         raise HTTPException(status_code=401, detail=f"Invalid Telegram id_token: {e}")
 
