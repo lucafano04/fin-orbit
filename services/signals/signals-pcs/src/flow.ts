@@ -4,8 +4,11 @@
 // Cache-aside on signals-data-service for the final signal and for each sign's horoscope. The cache is only an
 // optimisation: if the data service fails the flow carries on without it. Everything else failing is a 502.
 import { zodiacSign } from './zodiac.ts'
+import type { BatchOutcome } from './types/batch-outcome.ts'
 import type { Clients } from './types/clients.ts'
 import type { CompanyInfo } from './types/company-info.ts'
+import type { Favourite } from './types/favourite.ts'
+import type { FavouriteView } from './types/favourite-view.ts'
 import type { Horoscope } from './types/horoscope.ts'
 import type { Outcome } from './types/outcome.ts'
 import type { Sign } from './types/sign.ts'
@@ -20,6 +23,10 @@ import type { TopSignalResult } from './types/top-signal-result.ts'
 // 50 hit the adapter's 20 s query timeout. About 30 % of the CEOs have no exact birth date and are skipped, so 25
 // candidates fill a top 15 (the maximum `limit`); see app.ts.
 const CANDIDATES = 25
+// wikidata-adapter answers at most 25 ids per call
+const WIKIDATA_BATCH = 25
+// favourites per user: each new one costs a Wikidata lookup, and listing them computes up to this many signals
+export const MAX_FAVOURITES = 50
 
 type Log = { warn(obj: unknown, msg?: string): void }
 // one per request: the day, the request id, the horoscopes already asked for (several CEOs share a sign) and
@@ -121,6 +128,68 @@ export function createFlow(c: Clients, now: () => Date, log: Log) {
     return { date: ctx.today, ranking_cached: rankingCached, items, skipped }
   }
 
-  return { forCompany, top }
+  // Signals of many companies at once (the favourites): cached ones are read in parallel, ALL the others share one
+  // Wikidata lookup per 25 ids (instead of one slow, rate-limited call each), then they are computed in parallel with
+  // one shared context (one horoscope call per sign). A failure only marks that company as `upstream_error`.
+  async function forCompanies(ids: string[], reqId: string): Promise<BatchOutcome[]> {
+    const ctx = newCtx(reqId)
+    const hits = await Promise.all(ids.map((id) => viaCache(ctx, 'getSignal', () => c.cache.getSignal(id, ctx.today, reqId), null)))
+    const infos = new Map<string, CompanyInfo>()
+    const lookupFailed = new Set<string>()
+    const missing = ids.filter((_, i) => !hits[i])
+    const chunks = Array.from({ length: Math.ceil(missing.length / WIKIDATA_BATCH) }, (_, k) => missing.slice(k * WIKIDATA_BATCH, (k + 1) * WIKIDATA_BATCH))
+    await Promise.all(
+      chunks.map(async (chunk) => {
+        try {
+          for (const co of await c.wikidata.companies(chunk, reqId)) infos.set(co.id, co)
+        } catch (err) {
+          log.warn({ err }, 'wikidata lookup failed for a batch of favourites')
+          for (const id of chunk) lookupFailed.add(id)
+        }
+      }),
+    )
+    return Promise.all(
+      ids.map(async (id, i): Promise<BatchOutcome> => {
+        const hit = hits[i]
+        if (hit) return { ok: true, result: fromStored(hit, true) }
+        if (lookupFailed.has(id)) return { ok: false, reason: 'upstream_error' }
+        const info = infos.get(id)
+        if (!info) return { ok: false, reason: 'company_not_found' }
+        try {
+          return await compute(info, ctx)
+        } catch (err) {
+          log.warn({ err }, `signal of ${id} failed`)
+          return { ok: false, reason: 'upstream_error' }
+        }
+      }),
+    )
+  }
+
+  // --- favourites: the user's own list in signals-data-service (never tolerated if it fails) ---
+
+  async function listFavourites(userId: string, reqId: string): Promise<FavouriteView[]> {
+    const mine = await c.favourites.list(userId, reqId)
+    const outcomes = await forCompanies(mine.map((f) => f.company_id), reqId)
+    return mine.map((f, i) => {
+      const out = outcomes[i]
+      return { ...f, signal: out.ok ? out.result : null, unavailable_reason: out.ok ? null : out.reason }
+    })
+  }
+
+  // Adding checks on Wikidata that the id is a business (and stores its name), but only for a company that is not
+  // already there: adding twice is free. The cap bounds what one user can make Wikidata do.
+  async function addFavourite(userId: string, companyId: string, reqId: string): Promise<{ ok: true; favourite: Favourite } | { ok: false; reason: 'company_not_found' | 'limit_reached' }> {
+    const mine = await c.favourites.list(userId, reqId)
+    const existing = mine.find((f) => f.company_id === companyId)
+    if (existing) return { ok: true, favourite: existing }
+    if (mine.length >= MAX_FAVOURITES) return { ok: false, reason: 'limit_reached' }
+    const [company] = await c.wikidata.companies([companyId], reqId)
+    if (!company) return { ok: false, reason: 'company_not_found' }
+    return { ok: true, favourite: await c.favourites.put(userId, companyId, company.name, reqId) }
+  }
+
+  const removeFavourite = (userId: string, companyId: string, reqId: string) => c.favourites.remove(userId, companyId, reqId)
+
+  return { forCompany, top, listFavourites, addFavourite, removeFavourite }
 }
 export type Flow = ReturnType<typeof createFlow>

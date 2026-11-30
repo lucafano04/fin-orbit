@@ -20,9 +20,19 @@ describe('createHttp', () => {
     expect(headers!.get('content-type')).toBeNull()
   })
 
+  it('passes extra headers, but the request id and content-type stay ours', async () => {
+    let headers: Headers | undefined
+    await createHttp(async (_u, init) => ((headers = new Headers(init?.headers)), json({})))('svc', 'http://svc/x', { ...opts, headers: { authorization: 'Bearer t', 'x-request-id': 'spoofed' }, body: {} })
+    expect([headers!.get('authorization'), headers!.get('x-request-id'), headers!.get('content-type')]).toEqual(['Bearer t', 'rid-1', 'application/json'])
+  })
+
+  it('a 204 (no content) answers null instead of failing to parse', async () => {
+    expect(await createHttp(async () => new Response(null, { status: 204 }))('svc', 'http://svc/x', { ...opts, method: 'DELETE' })).toBeNull()
+  })
+
   it('404 is null only when asked (cache miss), otherwise an upstream error', async () => {
     const http = createHttp(async () => json({ error: {} }, 404))
-    expect(await http('data', 'http://d/x', { ...opts, notFoundIsNull: true })).toBeNull()
+    expect(await http('data', 'http://d/x', { ...opts, nullOn: [404] })).toBeNull()
     await expect(http('data', 'http://d/x', opts)).rejects.toMatchObject({ message: 'data responded 404', statusCode: 502 })
   })
 

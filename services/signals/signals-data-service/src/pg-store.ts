@@ -1,4 +1,5 @@
 import type { Pool } from 'pg'
+import type { Favourite } from './types/favourite.ts'
 import type { Store } from './types/store.ts'
 import type { StoredHoroscope } from './types/stored-horoscope.ts'
 import type { StoredSignal } from './types/stored-signal.ts'
@@ -11,6 +12,9 @@ const HOROSCOPE = 'sign, day::text AS date, text, fetched_at'
 const SIGNAL = 'company_id, day::text AS date, ceo_id, ceo_name, sign, horoscope_date::text AS horoscope_date, score, signal, computed_at'
 
 const TOP = 'day::text AS date, items, fetched_at'
+const FAVOURITE = 'company_id, company_name, added_at'
+
+const favourite = (r: Row) => ({ ...r, added_at: iso(r.added_at) }) as unknown as Favourite
 
 const top = (r: Row) => ({ ...r, fetched_at: iso(r.fetched_at) }) as unknown as StoredTop // pg parses JSONB into objects by itself
 const horoscope = (r: Row) => ({ ...r, fetched_at: iso(r.fetched_at) }) as unknown as StoredHoroscope
@@ -68,6 +72,25 @@ export function pgStore(pool: Pick<Pool, 'query'>): Store {
         [date, JSON.stringify(items)], // an array must be sent as JSON text: pg would turn a JS array into a PostgreSQL array
       )
       return top(rows[0])
+    },
+
+    async listFavourites(userId) {
+      const { rows } = await pool.query(`SELECT ${FAVOURITE} FROM favourites WHERE user_id = $1 ORDER BY added_at, company_id`, [userId])
+      return rows.map(favourite)
+    },
+
+    async putFavourite(userId, companyId, companyName) {
+      const { rows } = await pool.query(
+        `INSERT INTO favourites (user_id, company_id, company_name) VALUES ($1, $2, $3)
+         ON CONFLICT (user_id, company_id) DO UPDATE SET company_name = EXCLUDED.company_name
+         RETURNING ${FAVOURITE}`,
+        [userId, companyId, companyName],
+      )
+      return favourite(rows[0])
+    },
+
+    async deleteFavourite(userId, companyId) {
+      await pool.query('DELETE FROM favourites WHERE user_id = $1 AND company_id = $2', [userId, companyId])
     },
   }
 }

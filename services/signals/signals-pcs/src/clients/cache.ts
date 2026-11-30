@@ -9,15 +9,15 @@ export function cacheClient(http: HttpCall, cfg: Config): CacheClient {
   const service = 'signals-data-service'
   const t = cfg.timeouts.data
   return {
-    getTop: (date, reqId) => http<StoredTop>(service, `${cfg.dataUrl}/top-companies/${date}`, { reqId, timeoutMs: t, notFoundIsNull: true }),
+    getTop: (date, reqId) => http<StoredTop>(service, `${cfg.dataUrl}/top-companies/${date}`, { reqId, timeoutMs: t, nullOn: [404] }),
     async putTop(date, items, reqId) {
       return (await http<StoredTop>(service, `${cfg.dataUrl}/top-companies/${date}`, { method: 'PUT', body: { items }, reqId, timeoutMs: t }))!
     },
-    getHoroscope: (sign, date, reqId) => http<StoredHoroscope>(service, `${cfg.dataUrl}/horoscopes/${sign}/${date}`, { reqId, timeoutMs: t, notFoundIsNull: true }),
+    getHoroscope: (sign, date, reqId) => http<StoredHoroscope>(service, `${cfg.dataUrl}/horoscopes/${sign}/${date}`, { reqId, timeoutMs: t, nullOn: [404] }),
     async putHoroscope(sign, date, text, reqId) {
       return (await http<StoredHoroscope>(service, `${cfg.dataUrl}/horoscopes/${sign}/${date}`, { method: 'PUT', body: { text }, reqId, timeoutMs: t }))!
     },
-    getSignal: (companyId, date, reqId) => http<StoredSignal>(service, `${cfg.dataUrl}/signals/${companyId}/${date}`, { reqId, timeoutMs: t, notFoundIsNull: true }),
+    getSignal: (companyId, date, reqId) => http<StoredSignal>(service, `${cfg.dataUrl}/signals/${companyId}/${date}`, { reqId, timeoutMs: t, nullOn: [404] }),
     async putSignal(companyId, date, input, reqId) {
       return (await http<StoredSignal>(service, `${cfg.dataUrl}/signals/${companyId}/${date}`, { method: 'PUT', body: input, reqId, timeoutMs: t }))!
     },

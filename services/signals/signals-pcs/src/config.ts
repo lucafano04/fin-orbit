@@ -7,7 +7,8 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     horoscopeUrl: env.HOROSCOPE_ADAPTER_URL ?? 'http://horoscope-adapter:8202',
     dataUrl: env.DATA_SERVICE_URL ?? 'http://signals-data-service:8203',
     sentimentUrl: env.SENTIMENT_SERVICE_URL ?? 'http://sentiment-service:8204',
-    timeouts: { wikidata: 25_000, wikidataTop: 45_000, horoscope: 12_000, data: 5_000, sentiment: 5_000 },
+    authUrl: env.AUTH_SERVICE_URL ?? 'http://auth-service:8001',
+    timeouts: { wikidata: 25_000, wikidataTop: 45_000, horoscope: 12_000, data: 5_000, sentiment: 5_000, auth: 5_000 },
   }
 }
 export type Config = ReturnType<typeof loadConfig>
