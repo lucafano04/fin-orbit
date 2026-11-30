@@ -96,6 +96,30 @@
                         }
                       }
                     }
+                  },
+                  "example": {
+                    "items": [
+                      {
+                        "id": "Q312",
+                        "name": "Apple Inc.",
+                        "ceo": {
+                          "id": "Q106028933",
+                          "name": "John Ternus",
+                          "birth_date": "1975-05-19",
+                          "birth_date_precision": "day"
+                        }
+                      },
+                      {
+                        "id": "Q790060",
+                        "name": "Broadcom",
+                        "ceo": {
+                          "id": "Q47672827",
+                          "name": "Tan Hock Eng",
+                          "birth_date": null,
+                          "birth_date_precision": "year"
+                        }
+                      }
+                    ]
                   }
                 }
               }
@@ -130,6 +154,13 @@
                         }
                       }
                     }
+                  },
+                  "example": {
+                    "error": {
+                      "code": "validation_error",
+                      "message": "querystring/ids must match pattern \"^Q[1-9][0-9]{0,9}(,Q[1-9][0-9]{0,9}){0,24}$\"",
+                      "request_id": "7c1f0e52-2d0c-4a3e-9b66-0a3f4d6f9a10"
+                    }
                   }
                 }
               }
@@ -163,6 +194,13 @@
                           "type": "string"
                         }
                       }
+                    }
+                  },
+                  "example": {
+                    "error": {
+                      "code": "upstream_error",
+                      "message": "wikidata responded 429",
+                      "request_id": "7c1f0e52-2d0c-4a3e-9b66-0a3f4d6f9a10"
                     }
                   }
                 }
@@ -297,6 +335,40 @@
                         }
                       }
                     }
+                  },
+                  "example": {
+                    "items": [
+                      {
+                        "id": "Q312",
+                        "name": "Apple Inc.",
+                        "ceo": {
+                          "id": "Q106028933",
+                          "name": "John Ternus",
+                          "birth_date": "1975-05-19",
+                          "birth_date_precision": "day"
+                        },
+                        "market_cap": {
+                          "amount": 5177000000000,
+                          "currency": "USD",
+                          "as_of": "2026-11-14"
+                        }
+                      },
+                      {
+                        "id": "Q2283",
+                        "name": "Microsoft",
+                        "ceo": {
+                          "id": "Q7426870",
+                          "name": "Satya Nadella",
+                          "birth_date": "1967-08-19",
+                          "birth_date_precision": "day"
+                        },
+                        "market_cap": {
+                          "amount": 3890000000000,
+                          "currency": "USD",
+                          "as_of": "2026-11-14"
+                        }
+                      }
+                    ]
                   }
                 }
               }
@@ -331,6 +403,13 @@
                         }
                       }
                     }
+                  },
+                  "example": {
+                    "error": {
+                      "code": "validation_error",
+                      "message": "querystring/limit must be <= 50",
+                      "request_id": "7c1f0e52-2d0c-4a3e-9b66-0a3f4d6f9a10"
+                    }
                   }
                 }
               }
@@ -364,6 +443,13 @@
                           "type": "string"
                         }
                       }
+                    }
+                  },
+                  "example": {
+                    "error": {
+                      "code": "upstream_error",
+                      "message": "wikidata timed out",
+                      "request_id": "7c1f0e52-2d0c-4a3e-9b66-0a3f4d6f9a10"
                     }
                   }
                 }

@@ -8,6 +8,7 @@ import Fastify from 'fastify'
 import swagger from '@fastify/swagger'
 import swaggerUi from '@fastify/swagger-ui'
 import { analyze } from './sentiment.ts'
+import { documented, examples } from './examples.ts'
 
 const errorSchema = {
   type: 'object',
@@ -47,7 +48,7 @@ const analyzeSchema = {
 const HTTP_CODES: Record<number, string> = { 400: 'bad_request', 404: 'not_found', 405: 'method_not_allowed', 413: 'payload_too_large' }
 
 export async function buildApp(logger = false) {
-  const app = Fastify({ logger, requestIdHeader: 'x-request-id', genReqId: () => randomUUID() })
+  const app = Fastify({ logger, requestIdHeader: 'x-request-id', genReqId: () => randomUUID(), ajv: { customOptions: { keywords: ['example'] } } })
 
   await app.register(swagger, {
     openapi: { info: { title: 'sentiment-service', version: '0.1.0', description: 'Business Logic service of the Signals area. Fictional, not financial advice.' } },
@@ -71,7 +72,7 @@ export async function buildApp(logger = false) {
 
   app.get('/health', { schema: { hide: true } }, async () => ({ status: 'ok' }))
   app.get('/openapi.json', { schema: { hide: true } }, async () => app.swagger())
-  app.post<{ Body: { text: string } }>('/analyze', { schema: analyzeSchema }, async (req) => analyze(req.body.text))
+  app.post<{ Body: { text: string } }>('/analyze', { schema: documented(analyzeSchema, examples.analyze) }, async (req) => analyze(req.body.text))
 
   return app
 }

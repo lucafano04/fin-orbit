@@ -1,7 +1,7 @@
 # Dev B (Node 24 + TypeScript + Fastify). One service per folder, always with `profiles: [signals]`.
-# Still to add (same pattern): signals-pcs (8200), horoscope-adapter (8202),
-# signals-data-service (8203; DATABASE_URL: postgresql://signals:${SIGNALS_DB_PASSWORD}@postgres:5432/signals,
-# depends_on postgres service_healthy).
+# Postgres lives in profile `common`, so run this area with both profiles:
+#   docker compose --profile common --profile signals up --build signals-pcs
+# (naming the service starts only it and its dependencies, not nginx/auth).
 services:
   wikidata-adapter:
     build: ./wikidata-adapter
@@ -16,11 +16,52 @@ services:
       interval: 10s
       retries: 5
 
+  horoscope-adapter:
+    build: ./horoscope-adapter
+    profiles: [signals]
+    environment:
+      HOROSCOPE_USER_AGENT: ${HOROSCOPE_USER_AGENT:-fin-orbit-horoscope-adapter/0.1 (university project)}
+    ports:
+      - "127.0.0.1:8202:8202" # dev convenience, localhost only: Swagger at http://localhost:8202/docs
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:8202/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      retries: 5
+
   sentiment-service:
     build: ./sentiment-service
     profiles: [signals]
     expose: ["8204"]
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://localhost:8204/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      retries: 5
+
+  signals-data-service:
+    build: ./signals-data-service
+    profiles: [signals]
+    environment:
+      DATABASE_URL: postgresql://signals:${SIGNALS_DB_PASSWORD:?set SIGNALS_DB_PASSWORD in .env}@postgres:5432/signals
+    depends_on:
+      postgres:
+        condition: service_healthy
+    expose: ["8203"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:8203/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      retries: 5
+
+  signals-pcs:
+    build: ./signals-pcs
+    profiles: [signals]
+    depends_on:
+      wikidata-adapter: { condition: service_healthy }
+      horoscope-adapter: { condition: service_healthy }
+      sentiment-service: { condition: service_healthy }
+      signals-data-service: { condition: service_healthy }
+    ports:
+      - "127.0.0.1:8200:8200" # dev convenience, localhost only: Swagger at http://localhost:8200/docs (nginx will route /api/signals)
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:8200/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 10s
       retries: 5
