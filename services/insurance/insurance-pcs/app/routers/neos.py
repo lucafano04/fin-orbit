@@ -21,11 +21,17 @@ router = APIRouter(prefix="/neos", tags=["NEOs"])
 )
 async def esa_risk(
     request: Request,
+    designations: list[str] = Query(
+        default_factory=list,
+        description="Filter for one or more ESA designations (e.g. ?designations=2008JL3&designations=65803)",
+    ),
     force_refresh: bool = Query(default=False, description="Force refresh from upstream, bypassing cache"),
 ):
     request_id = request.headers.get("X-Request-Id", str(uuid4()))
     return await neo_orchestrator.get_esa_risk_list(
-        request_id=request_id, force_refresh=force_refresh
+        request_id=request_id,
+        force_refresh=force_refresh,
+        designations=designations,
     )
 
 
