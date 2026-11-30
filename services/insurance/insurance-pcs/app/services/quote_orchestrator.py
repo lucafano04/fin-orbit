@@ -1,0 +1,125 @@
+from typing import Any
+import asyncio
+from app.schemas.quote import EsaQuoteRequest, RangeQuoteRequest, RangeCoverageResponse, EsaCoverageResponse
+from app.services import neo_orchestrator, premium_client
+
+
+
+class AsteroidNotFoundError(Exception):
+    def __init__(self, missing: list[str]):
+        self.missing = missing
+        super().__init__(f"ESA asteroids not found: {', '.join(missing)}")
+
+
+
+
+async def create_range_quote(body: RangeQuoteRequest, request_id: str) -> RangeCoverageResponse:
+    duration_days = (body.end_date - body.start_date).days + 1
+
+    # 1. Recupera NASA e ESA nel range in parallelo
+    print(f"Fetching NASA and ESA data for range {body.start_date} to {body.end_date}")
+    nasa_resp, esa_resp = await asyncio.gather(
+        neo_orchestrator.get_nasa_close_approaches(
+            request_id=request_id,
+            start_date=body.start_date,
+            end_date=body.end_date,
+        ),
+        neo_orchestrator.get_esa_risk_list(
+            request_id=request_id,
+            start_date=body.start_date,
+            end_date=body.end_date,
+        ),
+    )
+
+    # 2. Prepara payload NASA (con deduplica)
+    seen: set[tuple] = set()
+    nasa_items = []
+    for obj in nasa_resp.items:
+        key = (obj.close_approach_at, round(obj.miss_distance_km or 0.0, 0))
+        if key not in seen:
+            seen.add(key)
+            nasa_items.append(
+                            {
+                                "insurance_type": "range",
+                                "object": obj.model_dump(mode="json"),
+                            }
+                        )
+
+        nasa_payload = {
+        "coverage_amount": body.coverage_amount,
+        "coverage_type": body.coverage_type,
+        "coverage_start_date": body.start_date.isoformat(),
+        "coverage_end_date": body.end_date.isoformat(),
+        "duration_days": duration_days,
+        "items": nasa_items,
+    }
+
+    # 3. Chiama premium-service (NASA sempre; ESA solo se ci sono impatti nel range)
+    if esa_resp.items:
+        esa_payload = {
+            "items": [
+                {
+                    "insurance_type": "exact",
+                    "coverage_amount": body.coverage_amount,
+                    "coverage_type": body.coverage_type,
+                    "object": obj.model_dump(mode="json"),
+                }
+                for obj in esa_resp.items
+            ]
+        }
+        print(f"ESA response: {esa_resp}")
+        print(f"ESA payload: {esa_payload}")
+        nasa_quote, esa_quote = await asyncio.gather(
+            premium_client.calculate_nasa(nasa_payload, request_id=request_id),
+            premium_client.calculate_esa(esa_payload, request_id=request_id),
+        )
+    else:
+        nasa_quote = await premium_client.calculate_nasa(nasa_payload, request_id=request_id)
+        esa_quote = None
+
+    # 4. Combina i risultati
+    total_premium = round(
+        nasa_quote["total_premium"] + (esa_quote["total_premium"] if esa_quote else 0.0),
+        2,
+    )
+
+    return {
+        "start_date": body.start_date,
+        "end_date": body.end_date,
+        "total_premium": total_premium,
+        "nasa_items": nasa_quote,
+        "esa_items": esa_quote,
+    }
+
+
+
+async def create_esa_quote(body: EsaQuoteRequest, request_id: str) -> EsaCoverageResponse:
+    designations = list({item.designation for item in body.items})
+
+    # 1. Recupera solo gli asteroidi richiesti (Cache-Aside + Stale-If-Error)
+    esa_resp = await neo_orchestrator.get_esa_risk_list(
+        request_id=request_id, designations=designations
+    )
+    by_desig = {obj.designation: obj for obj in esa_resp.items}
+
+    # 2. Verifica che esistano tutti
+    print(f"ESA response: {esa_resp}")
+    print(f"ESA items by designation: {by_desig}")
+    missing = [d for d in designations if d not in by_desig]
+    print(f"Missing ESA designations: {missing}")
+    if missing:
+        raise AsteroidNotFoundError(missing)
+
+    # 3. Costruisce il payload per premium-service
+    payload = {
+        "items": [
+            {
+                "insurance_type": item.insurance_type,
+                "coverage_amount": item.coverage_amount,
+                "coverage_type": item.coverage_type,
+                "object": by_desig[item.designation].model_dump(mode="json"),
+            }
+            for item in body.items
+        ]
+    }
+    return await premium_client.calculate_esa(payload, request_id=request_id)
