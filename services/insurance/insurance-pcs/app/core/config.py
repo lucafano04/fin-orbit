@@ -8,6 +8,7 @@ class Settings(BaseSettings):
     premium_service_url: str = "http://localhost:8103"
     http_timeout_seconds: float = 15.0
     cache_ttl_hours: int = 24
+    auth_service_url: str = "http://auth-service:8001"
 
     model_config = {"env_prefix": "", "extra": "ignore"}
 

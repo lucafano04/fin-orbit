@@ -35,7 +35,7 @@ def _to_response(quote: Quote) -> QuoteResponse:
 def create_quote(body: QuoteCreate, db: Session = Depends(get_db)):
     now = datetime.now(timezone.utc)
     quote = Quote(
-        # user_id=body.user_id,
+        user_id=body.user_id,
         quote_type=body.quote_type,
         total_premium=body.total_premium,
         status="open",

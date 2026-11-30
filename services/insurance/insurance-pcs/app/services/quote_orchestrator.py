@@ -12,7 +12,7 @@ class AsteroidNotFoundError(Exception):
 
 
 
-async def create_range_quote(body: RangeQuoteRequest, request_id: str) -> QuoteResponse:
+async def create_range_quote(body: RangeQuoteRequest, request_id: str, user_id: str | None = None) -> QuoteResponse:
     duration_days = (body.end_date - body.start_date).days + 1
 
     # 1. Recupera NASA e ESA nel range in parallelo
@@ -87,6 +87,7 @@ async def create_range_quote(body: RangeQuoteRequest, request_id: str) -> QuoteR
     quote_create = QuoteCreate(
         quote_type="range",
         total_premium=total_premium,
+        user_id=user_id,
         coverage=RangeCoverageResponse(
             total_premium=total_premium,
             coverage_amount=body.coverage_amount,
@@ -103,7 +104,7 @@ async def create_range_quote(body: RangeQuoteRequest, request_id: str) -> QuoteR
 
 
 
-async def create_esa_quote(body: EsaQuoteRequest, request_id: str) -> QuoteResponse:
+async def create_esa_quote(body: EsaQuoteRequest, request_id: str, user_id: str | None = None) -> QuoteResponse:
     designations = list({item.designation for item in body.items})
 
     # 1. Recupera solo gli asteroidi richiesti (Cache-Aside + Stale-If-Error)
@@ -136,6 +137,7 @@ async def create_esa_quote(body: EsaQuoteRequest, request_id: str) -> QuoteRespo
     qoute_create = QuoteCreate(
         quote_type="esa",
         total_premium=esa_cov_resp["total_premium"],
+        user_id=user_id,
         coverage=esa_cov_resp,
         ttl_minutes=30,
     )

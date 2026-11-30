@@ -1,7 +1,8 @@
 from uuid import uuid4
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
 
+from app.dependencies.auth import get_current_user_id
 from app.schemas.error import ErrorResponse
 from app.schemas.quote import EsaQuoteRequest, RangeQuoteRequest, QuoteResponse
 from app.services import neo_adapter_client, premium_client, quote_orchestrator
@@ -11,9 +12,11 @@ router = APIRouter(
     tags=["Quotes"],
     responses={
         400: {"model": ErrorResponse, "description": "Invalid policy parameters"},
+        401: {"description": "Missing or invalid Bearer token"},
         422: {"description": "Premium service validation error"},
         404: {"model": ErrorResponse, "description": "Asteroid not found"},
         502: {"model": ErrorResponse, "description": "Upstream service error"},
+        503: {"description": "auth-service unavailable"},
     },
 )
 
@@ -42,10 +45,14 @@ def _validation_err(exc: premium_client.PremiumValidationError, request_id: str)
 
 
 @router.post("/esa", response_model=QuoteResponse)
-async def quote_esa(body: EsaQuoteRequest, request: Request):
+async def quote_esa(
+    body: EsaQuoteRequest,
+    request: Request,
+    user_id: str | None = Depends(get_current_user_id),
+):
     request_id = request.headers.get("X-Request-Id", str(uuid4()))
     try:
-        return await quote_orchestrator.create_esa_quote(body, request_id)
+        return await quote_orchestrator.create_esa_quote(body, request_id, user_id=user_id)
     except quote_orchestrator.AsteroidNotFoundError as e:
         return _err(404, "asteroid_not_found", str(e), request_id)
     except premium_client.PremiumValidationError as e:
@@ -56,10 +63,14 @@ async def quote_esa(body: EsaQuoteRequest, request: Request):
 
 
 @router.post("/range", response_model=QuoteResponse)
-async def quote_range(body: RangeQuoteRequest, request: Request):
+async def quote_range(
+    body: RangeQuoteRequest,
+    request: Request,
+    user_id: str | None = Depends(get_current_user_id),
+):
     request_id = request.headers.get("X-Request-Id", str(uuid4()))
     try:
-        return await quote_orchestrator.create_range_quote(body, request_id)
+        return await quote_orchestrator.create_range_quote(body, request_id, user_id=user_id)
     except neo_adapter_client.RateLimitError as e:
         return JSONResponse(
             status_code=429,

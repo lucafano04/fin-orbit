@@ -45,7 +45,7 @@ class QuoteCreate(BaseModel):
     quote_type: Literal["range", "esa"]
     total_premium: float
     coverage: RangeCoverageResponse | EsaCoverageResponse
-    # user_id: str | None = None
+    user_id: UUID | None = None
     ttl_minutes: int = 30
 
 
