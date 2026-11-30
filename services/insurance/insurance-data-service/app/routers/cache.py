@@ -48,6 +48,8 @@ def get_esa_cache(
         default_factory=list,
         description="Filter for one or more ESA designations (e.g. ?designations=2008JL3&designations=65803)",
     ),
+    start_date: date | None = Query(default=None, description="Filter vi_max_at >= start_date (UTC)"),
+    end_date: date | None = Query(default=None, description="Filter vi_max_at <= end_date (UTC)"),
     db: Session = Depends(get_db),
 ):
     meta = db.get(EsaCacheMetadata, "esa_risk")
@@ -56,10 +58,18 @@ def get_esa_cache(
 
     stmt = select(EsaRiskObjectModel.__table__)
     if designations:
+        print(f"Filtering ESA cache items for designations: {designations}")
         stmt = stmt.where(EsaRiskObjectModel.designation.in_(designations))
+    if start_date:
+        start_dt = datetime.combine(start_date, datetime.min.time(), tzinfo=timezone.utc)
+        stmt = stmt.where(EsaRiskObjectModel.vi_max_at >= start_dt)
+    if end_date:
+        end_dt = datetime.combine(end_date + timedelta(days=1), datetime.max.time(), tzinfo=timezone.utc)
+        stmt = stmt.where(EsaRiskObjectModel.vi_max_at <= end_dt)
 
     rows = db.execute(stmt).mappings().all()
     now = datetime.now(timezone.utc)
+    print(f"rows={len(rows)}, {rows}")
 
     return EsaCacheResponse(
         fetched_at=_ensure_utc(meta.fetched_at),

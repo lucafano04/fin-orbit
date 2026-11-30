@@ -27,7 +27,7 @@ class EsaRiskObjectModel(Base):
     name: Mapped[Optional[str]] = mapped_column(nullable=True)
     diameter_m: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
     diameter_estimated: Mapped[bool] = mapped_column(Boolean, nullable=False)
-    vi_max_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    vi_max_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, index=True)
     impact_probability_max: Mapped[float] = mapped_column(Float, nullable=False)
     palermo_scale_max: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
     torino_scale: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
