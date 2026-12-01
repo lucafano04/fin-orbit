@@ -179,7 +179,9 @@ def compute_esa_total_premium(esa_objects: EsaCoverage) -> EsaCoverageResponse:
 
     return EsaCoverageResponse(
         total_premium=round(total_premium, 2),
-        items=EsaCoverageResponse_items
+        coverage_start_date=min(item.coverage_start_date for item in EsaCoverageResponse_items),
+        coverage_end_date=max(item.coverage_end_date for item in EsaCoverageResponse_items),
+        items=EsaCoverageResponse_items,
     )
 
 

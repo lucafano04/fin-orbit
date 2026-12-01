@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from typing import Literal
 from pydantic import BaseModel
 from uuid import UUID
@@ -21,6 +21,8 @@ class PolicyResponse(BaseModel):
     user_id: UUID | None = None
     policy_type: Literal["range", "esa"]
     total_premium: float
+    coverage_start_date: date
+    coverage_end_date: date
     created_at: datetime
     expires_at: datetime
     status: Literal["active", "expired", "cancelled"]

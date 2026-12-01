@@ -77,6 +77,8 @@ class EsaCoverageResponseItem(BaseModel):
 
 class EsaCoverageResponse(BaseModel):
     total_premium: float
+    coverage_start_date: date = Field(description="Start date of the insurance coverage")
+    coverage_end_date: date = Field(description="End date of the insurance coverage")
     items: list[EsaCoverageResponseItem] = Field(min_length=1)
 
 
