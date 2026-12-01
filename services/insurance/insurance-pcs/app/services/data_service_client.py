@@ -223,3 +223,53 @@ async def create_policy(
     if resp.status_code >= 400:
         _raise_validation_or_error(resp, "Failed to create policy")
     return resp.json()
+
+
+async def list_policies(
+    user_id: str,
+    request_id: str,
+) -> list[dict[str, Any]]:
+    headers: dict[str, str] = {
+        "X-Request-Id": request_id,
+        "X-User-Id": user_id,
+    }
+
+    async with httpx2.AsyncClient(timeout=settings.http_timeout_seconds) as client:
+        try:
+            resp = await client.get(
+                f"{settings.data_service_url}/policies",
+                params={"user_id": user_id},
+                headers=headers,
+            )
+        except httpx2.HTTPError as exc:
+            raise DataServiceError(f"Data service unreachable: {exc}") from exc
+
+    if resp.status_code >= 400:
+        _raise_validation_or_error(resp, "Failed to list policies")
+    return resp.json()
+
+
+async def get_policy(
+    policy_id: str,
+    request_id: str,
+    user_id: str,
+) -> dict[str, Any] | None:
+    headers: dict[str, str] = {
+        "X-Request-Id": request_id,
+        "X-User-Id": user_id,
+    }
+
+    async with httpx2.AsyncClient(timeout=settings.http_timeout_seconds) as client:
+        try:
+            resp = await client.get(
+                f"{settings.data_service_url}/policies/{policy_id}",
+                headers=headers,
+            )
+        except httpx2.HTTPError as exc:
+            raise DataServiceError(f"Data service unreachable: {exc}") from exc
+
+    if resp.status_code == 404:
+        return None
+    if resp.status_code >= 400:
+        _raise_validation_or_error(resp, "Failed to fetch policy")
+    return resp.json()

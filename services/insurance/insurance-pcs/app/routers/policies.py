@@ -1,6 +1,7 @@
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, Request
+from fastapi.responses import JSONResponse
 
 from app.dependencies.auth import require_current_user_id
 from app.schemas.error import ErrorResponse
@@ -13,7 +14,7 @@ router = APIRouter(
     responses={
         400: {"model": ErrorResponse, "description": "Invalid or expired quote"},
         401: {"description": "Missing or invalid Bearer token"},
-        404: {"model": ErrorResponse, "description": "Quote not found"},
+        404: {"model": ErrorResponse, "description": "Quote or policy not found"},
         409: {"model": ErrorResponse, "description": "Quote already converted or rejected"},
         422: {"description": "Data service validation error"},
         502: {"model": ErrorResponse, "description": "Data service error"},
@@ -35,3 +36,45 @@ async def create_policy(
         request_id=request_id,
         user_id=user_id,
     )
+
+
+@router.get("", response_model=list[PolicyResponse])
+async def list_policies(
+    request: Request,
+    user_id: str = Depends(require_current_user_id),
+):
+    request_id = request.headers.get("X-Request-Id", str(uuid4()))
+    return await data_service_client.list_policies(
+        user_id=user_id,
+        request_id=request_id,
+    )
+
+
+@router.get(
+    "/{policy_id}",
+    response_model=PolicyResponse,
+    responses={404: {"model": ErrorResponse, "description": "Policy not found"}},
+)
+async def get_policy(
+    policy_id: UUID,
+    request: Request,
+    user_id: str = Depends(require_current_user_id),
+):
+    request_id = request.headers.get("X-Request-Id", str(uuid4()))
+    policy = await data_service_client.get_policy(
+        str(policy_id),
+        request_id=request_id,
+        user_id=user_id,
+    )
+    if policy is None or str(policy.get("user_id") or "") != str(user_id):
+        return JSONResponse(
+            status_code=404,
+            content={
+                "error": {
+                    "code": "not_found",
+                    "message": f"Policy {policy_id} not found",
+                    "request_id": request_id,
+                }
+            },
+        )
+    return policy
