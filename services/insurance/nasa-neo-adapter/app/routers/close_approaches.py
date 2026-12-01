@@ -57,13 +57,13 @@ async def get_close_approaches(
                 }
             },
         )
-    except UpstreamError:
+    except UpstreamError as e:
         return JSONResponse(
             status_code=502,
             content={
                 "error": {
                     "code": "upstream_error",
-                    "message": "Failed to fetch or parse NASA NeoWs close approaches",
+                    "message": f"Failed to fetch or parse NASA NeoWs close approaches. Error: {e}",
                     "request_id": request_id,
                 }
             },
