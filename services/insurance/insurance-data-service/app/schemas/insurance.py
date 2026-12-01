@@ -20,6 +20,8 @@ class EsaCoverageResponseItem(BaseModel):
 
 class EsaCoverageResponse(BaseModel):
     total_premium: float
+    coverage_start_date: date = Field(description="Start date of the insurance coverage")
+    coverage_end_date: date = Field(description="End date of the insurance coverage")
     items: list[EsaCoverageResponseItem] = Field()
 
 
@@ -77,6 +79,8 @@ class PolicyResponse(BaseModel):
     user_id: UUID | None = None
     policy_type: Literal["range", "esa"]
     total_premium: float
+    coverage_start_date: date
+    coverage_end_date: date
     created_at: datetime
     expires_at: datetime
     status: Literal["active", "expired", "cancelled"]

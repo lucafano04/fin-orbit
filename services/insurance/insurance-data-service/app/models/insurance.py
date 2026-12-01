@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from uuid import uuid4, UUID
 from typing import Optional
 
@@ -42,6 +42,8 @@ class Policy(Base):
     user_id: Mapped[Optional[UUID]] = mapped_column(PG_UUID(as_uuid=True), index=True, nullable=True)
     policy_type: Mapped[str] = mapped_column(String(16), nullable=False)  # "range" | "esa"
     total_premium: Mapped[float] = mapped_column(Float, nullable=False)
+    coverage_start_date: Mapped[date] = mapped_column(Date, nullable=False)
+    coverage_end_date: Mapped[date] = mapped_column(Date, nullable=False)
     status: Mapped[str] = mapped_column(String(16), default="active", nullable=False)  # "active" | "expired" | "cancelled"
     payload: Mapped[dict] = mapped_column(JSON, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)

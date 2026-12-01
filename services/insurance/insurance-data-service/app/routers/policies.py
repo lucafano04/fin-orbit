@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import date, datetime, time, timezone
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, Query, Request
@@ -44,6 +44,8 @@ def _to_response(policy: Policy) -> PolicyResponse:
         user_id=policy.user_id,
         policy_type=policy.policy_type,
         total_premium=policy.total_premium,
+        coverage_start_date=policy.coverage_start_date,
+        coverage_end_date=policy.coverage_end_date,
         created_at=_ensure_utc(policy.created_at),
         expires_at=_ensure_utc(policy.expires_at),
         status=policy.status,
@@ -84,15 +86,21 @@ def create_policy(
         return _error(request, 400, "quote_expired", f"Quote {body.quote_id} has expired")
 
     resolved_user_id = body.user_id or (UUID(quote.user_id) if quote.user_id else None)
+    coverage_start_date = date.fromisoformat(str(quote.payload["coverage_start_date"]))
+    coverage_end_date = date.fromisoformat(str(quote.payload["coverage_end_date"]))
+    expires_at = datetime.combine(coverage_end_date, time(23, 59, 59), tzinfo=timezone.utc)
+
     policy = Policy(
         quote_id=quote.id,
         user_id=resolved_user_id,
         policy_type=quote.quote_type,
         total_premium=quote.total_premium,
+        coverage_start_date=coverage_start_date,
+        coverage_end_date=coverage_end_date,
         status="active",
         payload=quote.payload,
         created_at=now,
-        expires_at=quote.expires_at,
+        expires_at=expires_at,
     )
     quote.status = "converted"
 
