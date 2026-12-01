@@ -1,0 +1,87 @@
+name: Deploy
+
+# push to dev  -> https://finorbit-dev.facchini-pu.it  (checkout /opt/finorbit/dev on the server)
+# push to main -> https://finorbit.facchini-pu.it      (checkout /opt/finorbit/prod)
+# Nothing is deployed unless the whole CI passes first. Merging into main is the production release: to also require an
+# approval, add "Required reviewers" to the `prod` environment (Settings -> Environments).
+#
+# The first deploy of an environment (writing its .env with the secrets) is done by hand on the server: see
+# deploy/server-deploy.sh init. From then on this workflow only runs `deploy/server-deploy.sh up` there, through the forced
+# command deploy/ci-entrypoint.sh, so the key it uses cannot do anything else.
+#
+# Needed in Settings -> Secrets and variables -> Actions (repository level, or per environment dev / prod):
+#   secrets  DEPLOY_HOST         address of the server. Cloudflare's orange cloud does not carry SSH: use the IP or a DNS-only name
+#            DEPLOY_USER         the user the key is installed for on the server
+#            DEPLOY_SSH_KEY      private key (ed25519), public half in authorized_keys with command="...finorbit-ci-deploy",restrict
+#            DEPLOY_KNOWN_HOSTS  output of: ssh-keyscan -t ed25519 <host>   (pins the server: no trust-on-first-use)
+#   variables PUBLIC_URL         per environment: https://finorbit.facchini-pu.it (prod), https://finorbit-dev.facchini-pu.it (dev)
+#             DEPLOY_PORT        optional, SSH port when it is not 22
+on:
+  push:
+    branches: [dev, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  deploy:
+    needs: ci
+    # a manual run from any other branch would deploy nothing meaningful: only the two environments' branches
+    if: github.ref_name == 'dev' || github.ref_name == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment:
+      name: ${{ github.ref_name == 'main' && 'prod' || 'dev' }}
+      url: ${{ vars.PUBLIC_URL }}
+    # one deploy at a time per environment; a second push waits instead of interrupting a running deploy
+    concurrency:
+      group: deploy-${{ github.ref_name == 'main' && 'prod' || 'dev' }}
+      cancel-in-progress: false
+    env:
+      DEPLOY_ENV: ${{ github.ref_name == 'main' && 'prod' || 'dev' }}
+      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+      DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+      DEPLOY_PORT: ${{ vars.DEPLOY_PORT || '22' }}
+      PUBLIC_URL: ${{ vars.PUBLIC_URL }}
+    steps:
+      - name: check the settings are there
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          missing=""
+          [ -n "$DEPLOY_HOST" ] || missing="$missing DEPLOY_HOST"
+          [ -n "$DEPLOY_USER" ] || missing="$missing DEPLOY_USER"
+          [ -n "$DEPLOY_SSH_KEY" ] || missing="$missing DEPLOY_SSH_KEY"
+          [ -n "$DEPLOY_KNOWN_HOSTS" ] || missing="$missing DEPLOY_KNOWN_HOSTS"
+          [ -n "$PUBLIC_URL" ] || missing="$missing PUBLIC_URL"
+          [ -z "$missing" ] || { echo "::error::not set (Settings -> Secrets and variables -> Actions):$missing"; exit 1; }
+
+      - name: install the SSH key and the pinned host key
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/id_deploy
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/id_deploy ~/.ssh/known_hosts
+
+      # the server pulls its own checkout (git fast-forward), builds, restarts what changed and waits for the health checks;
+      # it refuses to publish anything but nginx on 127.0.0.1. Its output is the deploy log.
+      - name: deploy ${{ env.DEPLOY_ENV }}
+        run: |
+          ssh -i ~/.ssh/id_deploy -p "$DEPLOY_PORT" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            "$DEPLOY_USER@$DEPLOY_HOST" "deploy $DEPLOY_ENV"
+
+      # the whole public path: DNS, Cloudflare, Apache certificate, proxy, nginx, services
+      - name: public health check
+        run: |
+          for path in /api/auth/health /api/signals/health; do
+            curl -fsS --retry 12 --retry-delay 5 --retry-all-errors --max-time 20 "$PUBLIC_URL$path"
+            echo
+          done
