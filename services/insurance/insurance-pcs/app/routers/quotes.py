@@ -2,7 +2,7 @@ from uuid import uuid4
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
 
-from app.dependencies.auth import get_current_user_id
+from app.dependencies.auth import get_current_user_id, require_current_user_id
 from app.schemas.error import ErrorResponse
 from app.schemas.quote import EsaQuoteRequest, RangeQuoteRequest, QuoteResponse
 from app.services import neo_adapter_client, premium_client, quote_orchestrator
@@ -104,3 +104,12 @@ async def get_quote(
         return await quote_orchestrator.get_quote(quote_id, request_id, user_id=user_id)
     except quote_orchestrator.QuoteNotFoundError as e:
         return _err(404, "not_found", str(e), request_id)
+
+
+@router.get("", response_model=list[QuoteResponse])
+async def list_quotes(
+    request: Request,
+    user_id: str = Depends(require_current_user_id),
+):
+    request_id = request.headers.get("X-Request-Id", str(uuid4()))
+    return await quote_orchestrator.list_quotes(user_id=user_id, request_id=request_id)

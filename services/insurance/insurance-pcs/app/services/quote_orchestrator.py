@@ -160,3 +160,7 @@ async def get_quote(quote_id: str, request_id: str, user_id: str | None = None) 
         raise QuoteNotFoundError(quote_id)
 
     return quote
+
+
+async def list_quotes(user_id: str, request_id: str) -> list[QuoteResponse]:
+    return await data_service_client.list_quotes(user_id=user_id, request_id=request_id)

@@ -50,3 +50,14 @@ async def get_current_user_id(
     if not user_id:
         raise HTTPException(status_code=503, detail="auth-service returned no user_id")
     return user_id
+
+
+async def require_current_user_id(
+    user_id: str | None = Depends(get_current_user_id),
+) -> str:
+    """
+    Dependency that requires an authenticated caller (returns user_id or raises 401).
+    """
+    if user_id is None:
+        raise HTTPException(status_code=401, detail="Authentication required")
+    return user_id

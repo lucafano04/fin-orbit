@@ -1,8 +1,9 @@
 from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import JSONResponse
+from sqlalchemy import desc, select
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
@@ -48,6 +49,19 @@ def create_quote(body: QuoteCreate, db: Session = Depends(get_db)):
     db.commit()
     db.refresh(quote)
     return _to_response(quote)
+
+
+@router.get("", response_model=list[QuoteResponse])
+def list_quotes(
+    user_id: str = Query(..., min_length=1),
+    db: Session = Depends(get_db),
+):
+    quotes = db.scalars(
+        select(Quote)
+        .where(Quote.user_id == user_id)
+        .order_by(desc(Quote.created_at))
+    ).all()
+    return [_to_response(q) for q in quotes]
 
 
 @router.get(

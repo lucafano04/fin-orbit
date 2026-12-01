@@ -166,3 +166,27 @@ async def get_quote(
     if resp.status_code >= 400:
         _raise_validation_or_error(resp, "Failed to fetch quote")
     return resp.json()
+
+
+async def list_quotes(
+    user_id: str,
+    request_id: str,
+) -> list[dict[str, Any]]:
+    headers: dict[str, str] = {
+        "X-Request-Id": request_id,
+        "X-User-Id": user_id,
+    }
+
+    async with httpx2.AsyncClient(timeout=settings.http_timeout_seconds) as client:
+        try:
+            resp = await client.get(
+                f"{settings.data_service_url}/quotes",
+                params={"user_id": user_id},
+                headers=headers,
+            )
+        except httpx2.HTTPError as exc:
+            raise DataServiceError(f"Data service unreachable: {exc}") from exc
+
+    if resp.status_code >= 400:
+        _raise_validation_or_error(resp, "Failed to list quotes")
+    return resp.json()
