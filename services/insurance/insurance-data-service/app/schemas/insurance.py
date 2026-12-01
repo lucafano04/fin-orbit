@@ -12,6 +12,8 @@ class EsaCoverageResponseItem(BaseModel):
     insurance_type: Literal["exact", "cum"]
     coverage_amount: float = Field(gt=0, le=55_000_000)
     coverage_type: int = Field(gt=0, le=3, description="Different coverage (1: Person, 2: Building, 3: Event)")
+    coverage_start_date: date = Field(description="Start date of the insurance coverage")
+    coverage_end_date: date = Field(description="End date of the insurance coverage")
     premium: float = Field()
     object: EsaRiskObject
     

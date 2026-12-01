@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 import math
 
 from app.schemas.premium import EsaCoverage, EsaCoverageResponse, EsaCoverageResponseItem, NasaCoverage, NasaCoverageResponse, NasaCoverageResponseItem
@@ -116,6 +116,8 @@ def compute_esa_total_premium(esa_objects: EsaCoverage) -> EsaCoverageResponse:
             effective_start = max(start_year, current_year)
             years_until_impact = effective_start - current_year
             years_of_coverage_interval = max(0, end_year - effective_start + 1)
+            coverage_start_date = date(start_year, 1, 1)
+            coverage_end_date = date(end_year, 12, 31)
             
             # using present value of annuity formula
             annual_rate = min(
@@ -139,6 +141,9 @@ def compute_esa_total_premium(esa_objects: EsaCoverage) -> EsaCoverageResponse:
             )
             coc = coverage_amount * annual_rate
             total_coc = coc/(1 + settings.annual_rate_for_state_bonds) ** years_until_impact
+            impact_date = esa_obj.vi_max_at.date()
+            coverage_start_date = impact_date - timedelta(days=1)
+            coverage_end_date = impact_date + timedelta(days=1)
             # print(f"DEBUG: obj={esa_obj.designation}, impact_p={impact_p}, palermo_scale={palermo_scale}, years_until_impact={years_until_impact}, coc={coc}, total_coc={total_coc}")
             
         else:
@@ -164,6 +169,8 @@ def compute_esa_total_premium(esa_objects: EsaCoverage) -> EsaCoverageResponse:
                 insurance_type=obj.insurance_type,
                 coverage_amount=coverage_amount,
                 coverage_type=obj.coverage_type,
+                coverage_start_date=coverage_start_date,
+                coverage_end_date=coverage_end_date,
                 premium=premium,
                 object=esa_obj
             )
