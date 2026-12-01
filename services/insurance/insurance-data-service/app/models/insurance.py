@@ -38,12 +38,11 @@ class Policy(Base):
     __tablename__ = "policies"
 
     id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, default=lambda: uuid4())
-    user_id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), index=True, nullable=False)
-    quote_id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("quotes.id"), nullable=False)
-    status: Mapped[str] = mapped_column(String(32), default="pending_signature", nullable=False)
-    premium_amount: Mapped[float] = mapped_column(Float, nullable=False)
-    coverage_amount: Mapped[float] = mapped_column(Float, nullable=False)
-    term_months: Mapped[int] = mapped_column(Integer, nullable=False)
-    pdf_bytes: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
-    signed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    quote_id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("quotes.id"), nullable=False, unique=True)
+    user_id: Mapped[Optional[UUID]] = mapped_column(PG_UUID(as_uuid=True), index=True, nullable=True)
+    policy_type: Mapped[str] = mapped_column(String(16), nullable=False)  # "range" | "esa"
+    total_premium: Mapped[float] = mapped_column(Float, nullable=False)
+    status: Mapped[str] = mapped_column(String(16), default="active", nullable=False)  # "active" | "expired" | "cancelled"
+    payload: Mapped[dict] = mapped_column(JSON, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)

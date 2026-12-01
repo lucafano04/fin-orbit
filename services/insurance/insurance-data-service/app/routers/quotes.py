@@ -36,14 +36,15 @@ def _to_response(quote: Quote) -> QuoteResponse:
 @router.post("", response_model=QuoteResponse, status_code=201)
 def create_quote(body: QuoteCreate, db: Session = Depends(get_db)):
     now = datetime.now(timezone.utc)
+    ttl_minutes = body.ttl_minutes if body.ttl_minutes > 0 else 30
     quote = Quote(
-        user_id=body.user_id,
+        user_id=str(body.user_id) if body.user_id else None,
         quote_type=body.quote_type,
         total_premium=body.total_premium,
         status="open",
         payload=body.coverage.model_dump(mode="json"),
         created_at=now,
-        expires_at=now + timedelta(minutes=body.ttl_minutes),
+        expires_at=now + timedelta(minutes=ttl_minutes),
     )
     db.add(quote)
     db.commit()

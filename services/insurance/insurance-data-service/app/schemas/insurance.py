@@ -46,7 +46,7 @@ class QuoteCreate(BaseModel):
     total_premium: float
     coverage: RangeCoverageResponse | EsaCoverageResponse
     user_id: UUID | None = None
-    ttl_minutes: int = 30
+    ttl_minutes: int = Field(default=30, gt=0)
 
 
 class QuoteResponse(BaseModel):
@@ -61,26 +61,21 @@ class QuoteResponse(BaseModel):
 
 # --- Policies ---
 class PolicyCreate(BaseModel):
-    user_id: str = Field(..., min_length=1)
-    quote_id: str
-    premium_amount: float = Field(..., gt=0)
-    coverage_amount: float = Field(..., gt=0)
-    term_months: int = Field(..., ge=1, le=120)
-    pdf_base64: str | None = None
+    quote_id: UUID
+    user_id: UUID | None = None
 
 
 class PolicyStatusUpdate(BaseModel):
-    status: Literal["pending_signature", "signed"]
+    status: Literal["active", "expired", "cancelled"]
 
 
 class PolicyResponse(BaseModel):
-    id: str
-    user_id: str
-    quote_id: str
-    status: str
-    premium_amount: float
-    coverage_amount: float
-    term_months: int
-    has_pdf: bool
+    id: UUID
+    quote_id: UUID
+    user_id: UUID | None = None
+    policy_type: Literal["range", "esa"]
+    total_premium: float
     created_at: datetime
-    signed_at: datetime | None
+    expires_at: datetime
+    status: Literal["active", "expired", "cancelled"]
+    coverage: RangeCoverageResponse | EsaCoverageResponse
