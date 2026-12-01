@@ -1,0 +1,41 @@
+# Server mode: used on the machine where Apache terminates HTTPS and proxies to this stack.
+#   docker compose -f docker-compose.yml -f docker-compose.server.yml up -d --build      (deploy/server-deploy.sh does it)
+# or put COMPOSE_FILE=docker-compose.yml:docker-compose.server.yml in the .env of that checkout.
+#
+# What changes with respect to the development setup:
+#  - the ONLY port that is published is the nginx HTTPS port, and only on the loopback interface (127.0.0.1:${HTTPS_PORT}),
+#    where Apache connects. Everything else is closed: auth-service, user-data-service, insurance and the signals dev ports
+#    must never be reachable from the internet (no TLS, no auth in front of them).
+#  - every environment (prod, dev, ...) is its own checkout with its own .env: COMPOSE_PROJECT_NAME (separate containers,
+#    network and volumes) and HTTPS_PORT (e.g. 8480 prod, 8481 dev) differ, so they can live side by side.
+#  - nginx keeps its self-signed certificate: it is only spoken to by Apache on 127.0.0.1. The public certificate belongs to Apache.
+#
+# A new service that publishes a port must be added to the `ports: !reset []` list below (deploy/server-deploy.sh refuses to
+# start while anything listens on a non-loopback address).
+services:
+  nginx:
+    ports: !override
+      - "127.0.0.1:${HTTPS_PORT:-8443}:443"
+
+  auth-service:
+    ports: !reset []
+  user-data-service:
+    ports: !reset []
+
+  insurance-pcs:
+    ports: !reset []
+  premium-service:
+    ports: !reset []
+  esa-neo-adapter:
+    ports: !reset []
+  nasa-neo-adapter:
+    ports: !reset []
+  insurance-data-service:
+    ports: !reset []
+
+  wikidata-adapter:
+    ports: !reset []
+  horoscope-adapter:
+    ports: !reset []
+  signals-pcs:
+    ports: !reset []
