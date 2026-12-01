@@ -1,4 +1,4 @@
-# Common platform. postgres + nginx have no profile: they start whatever area you run.
+# Common platform (profile `common`): postgres, tls-init (certificate), nginx (single entry point), auth-service, user-data-service.
 # Postgres init scripts run only on first start of the volume: `docker compose down -v` to re-run them.
 services:
   postgres:
@@ -20,6 +20,16 @@ services:
       timeout: 5s
       retries: 10
 
+  # One-shot: creates the self-signed certificate for 127.0.0.1 if it is missing or invalid, then exits 0. It runs in a container
+  # so the host needs no openssl, and it writes into the DIRECTORY that nginx mounts: mounting two single files that do not
+  # exist yet would make Docker create empty directories in their place (and nginx die with "cannot load certificate").
+  tls-init:
+    build: ./nginx/tls-init # alpine + openssl (nginx's own image has no openssl command)
+    profiles: [common]
+    entrypoint: ["sh", "/certs/gen-cert.sh"]
+    volumes:
+      - ./nginx/certs:/certs
+
   nginx:
     image: nginx:1.27-alpine
     profiles: [common]
@@ -28,10 +38,11 @@ services:
       - "443:443"   # HTTPS with self-signed cert (Telegram + all traffic)
     volumes:
       - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
-      - ${TLS_CERT_FILE}:/etc/nginx/certs/fullchain.pem:ro
-      - ${TLS_KEY_FILE}:/etc/nginx/certs/privkey.pem:ro
+      - ./nginx/certs:/etc/nginx/certs:ro # 127.0.0.1.crt and 127.0.0.1.key, made by tls-init (or your own pair with these names)
       - ./nginx/html:/usr/share/nginx/html:ro
     depends_on:
+      tls-init:
+        condition: service_completed_successfully
       postgres:
         condition: service_healthy
       auth-service:

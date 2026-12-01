@@ -1,5 +1,18 @@
-# Root file only includes the per-area files, so each dev edits just their own.
-#   docker compose --profile common --profile insurance --profile signals up --build
+# Fin Orbit: the whole application (all areas) with Docker. Nothing else is needed on the host.
+#
+#   1. cp .env.example .env                     (PowerShell: copy .env.example .env)   then set the secrets in .env
+#   2. docker compose up -d --build             first run: ~5 min (images), the next ones: seconds
+#   3. open https://127.0.0.1/                  self-signed certificate: accept the browser warning once.
+#                                               Use this address, NOT https://localhost/ (the Telegram login only allows 127.0.0.1)
+#
+# Stop: docker compose down        Reset everything, databases included: docker compose down -v
+# One area only (+ the common part): COMPOSE_PROFILES=common,signals docker compose up -d --build
+# Which areas start by default is COMPOSE_PROFILES in .env (common, insurance, signals).
+# The TLS certificate is created automatically by the `tls-init` service the first time (see infra/compose.common.yml).
+#
+# Root file: it only includes the per-area files, so each dev edits just their own.
+name: fin-orbit
+
 include:
   - infra/compose.common.yml
   - services/insurance/compose.yml
