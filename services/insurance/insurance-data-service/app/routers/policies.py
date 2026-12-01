@@ -12,7 +12,6 @@ from app.schemas import (
     ErrorResponse,
     PolicyCreate,
     PolicyResponse,
-    PolicyStatusUpdate,
 )
 
 router = APIRouter(prefix="/policies", tags=["Policies"])
@@ -132,25 +131,4 @@ def get_policy(policy_id: UUID, request: Request, db: Session = Depends(get_db))
     policy = db.get(Policy, policy_id)
     if not policy:
         return _error(request, 404, "not_found", f"Policy {policy_id} not found")
-    return _to_response(policy)
-
-
-@router.patch(
-    "/{policy_id}/status",
-    response_model=PolicyResponse,
-    responses={404: {"model": ErrorResponse}},
-)
-def update_policy_status(
-    policy_id: UUID,
-    body: PolicyStatusUpdate,
-    request: Request,
-    db: Session = Depends(get_db),
-):
-    policy = db.get(Policy, policy_id)
-    if not policy:
-        return _error(request, 404, "not_found", f"Policy {policy_id} not found")
-
-    policy.status = body.status
-    db.commit()
-    db.refresh(policy)
     return _to_response(policy)
