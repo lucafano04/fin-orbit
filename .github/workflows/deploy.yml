@@ -78,10 +78,15 @@ jobs:
           ssh -i ~/.ssh/id_deploy -p "$DEPLOY_PORT" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes \
             "$DEPLOY_USER@$DEPLOY_HOST" "deploy $DEPLOY_ENV"
 
-      # the whole public path: DNS, Cloudflare, Apache certificate, proxy, nginx, services
+      # Apache's certificate and virtual host, the proxy, nginx and the services, with the real host name (SNI, Host header and
+      # certificate are checked) but connecting straight to the server: Cloudflare's bot protection answers 403 to GitHub's
+      # datacenter addresses, and on the free plan that cannot be excluded. DNS and Cloudflare are not part of this check.
       - name: public health check
         run: |
+          name=${PUBLIC_URL#https://}
+          name=${name%%/*}
           for path in /api/auth/health /api/signals/health; do
-            curl -fsS --retry 12 --retry-delay 5 --retry-all-errors --max-time 20 "$PUBLIC_URL$path"
+            curl -fsS --retry 12 --retry-delay 5 --retry-all-errors --max-time 20 \
+              --connect-to "$name:443:$DEPLOY_HOST:443" "$PUBLIC_URL$path"
             echo
           done
