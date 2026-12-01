@@ -9,7 +9,7 @@
 #
 #   sh deploy/server-deploy.sh init <prod|dev> <hostname> <https-port>   once per checkout: writes .env with random secrets
 #   sh deploy/server-deploy.sh up [--no-pull]                            every deploy: pull, validate, build, start, check
-#   sh deploy/server-deploy.sh apache [cert-dir]                         prints the Apache virtual host of this checkout
+#   sh deploy/server-deploy.sh apache [--http-only] [cert-dir]           prints the Apache virtual host(s) of this checkout
 #   sh deploy/server-deploy.sh status | logs [service ...] | down
 #
 # First time, prod:  git clone -b main <repo-url> /opt/finorbit/prod && cd /opt/finorbit/prod
@@ -139,6 +139,9 @@ up() {
 
 apache() {
   [ -f .env ] || die "no .env here: run init first"
+  # --http-only: just the :80 block, to be installed BEFORE the certificate exists (the :443 block would not load without it)
+  only80=0
+  if [ "${1:-}" = "--http-only" ]; then only80=1; shift; fi
   host=$(envget PUBLIC_BASE_URL | sed 's|^https://||; s|/.*$||')
   port=$(envget HTTPS_PORT)
   [ -n "$host" ] && [ -n "$port" ] || die ".env has no PUBLIC_BASE_URL / HTTPS_PORT"
@@ -146,7 +149,8 @@ apache() {
       -e "s|@ENV@|$(envget ENV)|g" \
       -e "s|@BACKEND@|${BACKEND:-127.0.0.1:$port}|g" \
       -e "s|@CERT_DIR@|${1:-/etc/letsencrypt/live/$host}|g" \
-      deploy/apache/vhost.template.conf
+      deploy/apache/vhost.template.conf |
+    if [ "$only80" = 1 ]; then sed '/^<VirtualHost \*:443>/,$d'; else cat; fi
 }
 
 cmd=${1:-}
