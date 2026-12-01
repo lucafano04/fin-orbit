@@ -1,10 +1,11 @@
 from datetime import datetime
 from typing import Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class EsaRiskObject(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
     designation: str = Field(examples=["65803"])
     name: Optional[str] = Field(default=None, examples=["Didymos"])
     diameter_m: Optional[float] = Field(default=None, examples=[1100.0])

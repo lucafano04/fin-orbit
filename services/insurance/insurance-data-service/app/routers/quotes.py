@@ -1,8 +1,9 @@
 from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import JSONResponse
+from sqlalchemy import desc, select
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
@@ -21,35 +22,47 @@ def _to_response(quote: Quote) -> QuoteResponse:
     expires = _ensure_utc(quote.expires_at)
     return QuoteResponse(
         id=quote.id,
-        coverage_amount=quote.coverage_amount,
-        term_months=quote.term_months,
-        risk_score=quote.risk_score,
-        premium_amount=quote.premium_amount,
-        currency=quote.currency,
-        neo_snapshot_ref=quote.neo_snapshot_ref,
+        user_id=quote.user_id,
+        quote_type=quote.quote_type,
+        total_premium=quote.total_premium,
+        status=quote.status,
+        coverage=quote.payload,
         created_at=_ensure_utc(quote.created_at),
-        expires_at=expires,
-        is_expired=now >= expires,
+        expires_at=expires
+        # is_expired=now > expires,
     )
 
 
 @router.post("", response_model=QuoteResponse, status_code=201)
 def create_quote(body: QuoteCreate, db: Session = Depends(get_db)):
     now = datetime.now(timezone.utc)
+    ttl_minutes = body.ttl_minutes if body.ttl_minutes > 0 else 30
     quote = Quote(
-        coverage_amount=body.coverage_amount,
-        term_months=body.term_months,
-        risk_score=body.risk_score,
-        premium_amount=body.premium_amount,
-        currency=body.currency.upper(),
-        neo_snapshot_ref=body.neo_snapshot_ref,
+        user_id=str(body.user_id) if body.user_id else None,
+        quote_type=body.quote_type,
+        total_premium=body.total_premium,
+        status="open",
+        payload=body.coverage.model_dump(mode="json"),
         created_at=now,
-        expires_at=now + timedelta(hours=body.ttl_hours),
+        expires_at=now + timedelta(minutes=ttl_minutes),
     )
     db.add(quote)
     db.commit()
     db.refresh(quote)
     return _to_response(quote)
+
+
+@router.get("", response_model=list[QuoteResponse])
+def list_quotes(
+    user_id: str = Query(..., min_length=1),
+    db: Session = Depends(get_db),
+):
+    quotes = db.scalars(
+        select(Quote)
+        .where(Quote.user_id == user_id)
+        .order_by(desc(Quote.created_at))
+    ).all()
+    return [_to_response(q) for q in quotes]
 
 
 @router.get(

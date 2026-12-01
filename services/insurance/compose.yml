@@ -8,10 +8,18 @@ services:
       DATA_SERVICE_URL: http://insurance-data-service:8102
       ESA_ADAPTER_URL: http://esa-neo-adapter:8101
       NASA_ADAPTER_URL: http://nasa-neo-adapter:8105
+      PREMIUM_SERVICE_URL: http://premium-service:8103
+      AUTH_SERVICE_URL: http://auth-service:8001
     depends_on:
       - insurance-data-service
       - esa-neo-adapter
       - nasa-neo-adapter
+  
+  premium-service:
+    build: ./premium-service
+    profiles: ["insurance"]
+    ports:
+      - "8103:8103"
 
   esa-neo-adapter:
     build: ./esa-neo-adapter

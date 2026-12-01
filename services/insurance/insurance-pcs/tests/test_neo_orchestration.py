@@ -86,7 +86,12 @@ def test_esa_cache_hit(monkeypatch, client):
     assert body["stale"] is False
     assert body["total"] == 1
     assert body["items"][0]["designation"] == "65803"
-    get_cache.assert_awaited_once_with("req-esa-cache")
+    get_cache.assert_awaited_once_with(
+        "req-esa-cache",
+        designations=[],
+        start_date=None,
+        end_date=None,
+    )
     fetch_esa.assert_not_awaited()
 
 
@@ -286,3 +291,38 @@ def test_nasa_requires_start_date(client):
     response = client.get("/neos/nasa-close-approaches")
 
     assert response.status_code == 422
+
+
+def test_nasa_422_validation_propagated(monkeypatch, client):
+    monkeypatch.setattr(
+        "app.services.data_service_client.get_nasa_cache",
+        AsyncMock(return_value=None),
+    )
+    monkeypatch.setattr(
+        "app.services.neo_adapter_client.fetch_nasa_close_approaches",
+        AsyncMock(
+            side_effect=neo_adapter_client.UpstreamValidationError(
+                status_code=422,
+                error_code="validation_error",
+                detail={
+                    "error": {
+                        "code": "validation_error",
+                        "message": "end_date must be between start_date and 7 days after start_date",
+                        "request_id": "adapter-request",
+                    }
+                },
+            )
+        ),
+    )
+
+    response = client.get(
+        "/neos/nasa-close-approaches?start_date=2049-03-03&end_date=2049-03-20",
+        headers={"X-Request-Id": "req-nasa-422"},
+    )
+
+    assert response.status_code == 422
+    body = response.json()
+    assert body["error"]["code"] == "validation_error"
+    assert body["error"]["request_id"] == "req-nasa-422"
+    assert "end_date" in body["error"]["message"]
+    assert body["error"]["detail"]["error"]["message"] == body["error"]["message"]

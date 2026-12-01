@@ -3,11 +3,12 @@ from uuid import uuid4
 
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import JSONResponse
-from sqlalchemy import desc, select
+from sqlalchemy import delete, select
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
-from app.models import EsaRiskSnapshot, NasaFeedSnapshot
+from app.models import EsaCacheMetadata, EsaRiskObjectModel, NasaFeedSnapshot
 from app.schemas import (
     ErrorResponse,
     EsaCacheResponse,
@@ -41,43 +42,92 @@ def _not_found(request: Request, message: str) -> JSONResponse:
     response_model=EsaCacheResponse,
     responses={404: {"model": ErrorResponse}},
 )
-def get_esa_cache(request: Request, db: Session = Depends(get_db)):
-    snap = db.scalars(
-        select(EsaRiskSnapshot).order_by(desc(EsaRiskSnapshot.fetched_at)).limit(1)
-    ).first()
-    if not snap:
-        return _not_found(request, "No ESA risk snapshot cached")
+def get_esa_cache(
+    request: Request,
+    designations: list[str] = Query(
+        default_factory=list,
+        description="Filter for one or more ESA designations (e.g. ?designations=2008JL3&designations=65803)",
+    ),
+    start_date: date | None = Query(default=None, description="Filter vi_max_at >= start_date (UTC)"),
+    end_date: date | None = Query(default=None, description="Filter vi_max_at <= end_date (UTC)"),
+    db: Session = Depends(get_db),
+):
+    meta = db.get(EsaCacheMetadata, "esa_risk")
+    if not meta:
+        return _not_found(request, "No ESA risk data cached")
 
+    stmt = select(EsaRiskObjectModel.__table__)
+    if designations:
+        print(f"Filtering ESA cache items for designations: {designations}")
+        stmt = stmt.where(EsaRiskObjectModel.designation.in_(designations))
+    if start_date:
+        start_dt = datetime.combine(start_date, datetime.min.time(), tzinfo=timezone.utc)
+        stmt = stmt.where(EsaRiskObjectModel.vi_max_at >= start_dt)
+    if end_date:
+        end_dt = datetime.combine(end_date + timedelta(days=1), datetime.max.time(), tzinfo=timezone.utc)
+        stmt = stmt.where(EsaRiskObjectModel.vi_max_at <= end_dt)
+
+    rows = db.execute(stmt).mappings().all()
     now = datetime.now(timezone.utc)
+    print(f"rows={len(rows)}, {rows}")
+
     return EsaCacheResponse(
-        fetched_at=_ensure_utc(snap.fetched_at),
-        expires_at=_ensure_utc(snap.expires_at),
-        is_stale=now >= _ensure_utc(snap.expires_at),
-        total=snap.total,
-        items=snap.payload,
+        fetched_at=_ensure_utc(meta.fetched_at),
+        expires_at=_ensure_utc(meta.expires_at),
+        is_stale=now >= _ensure_utc(meta.expires_at),
+        total=len(rows),
+        items=rows,
     )
 
 
 @router.put("/esa-risk", response_model=EsaCacheResponse)
 def put_esa_cache(body: EsaCacheUpsert, db: Session = Depends(get_db)):
     now = datetime.now(timezone.utc)
-    items_payload = [item.model_dump(mode="json") for item in body.items]
-    snap = EsaRiskSnapshot(
+    expires = now + timedelta(hours=body.ttl_hours)
+
+    # 1. Bulk Upsert of all ESA risk objects, con "upsert" for uniqueness on "designation"
+    rows_data = [{**item.model_dump(), "synced_at": now} for item in body.items]
+    if rows_data:
+        stmt = pg_insert(EsaRiskObjectModel).values(rows_data)
+        update_cols = {
+            c.name: stmt.excluded[c.name]
+            for c in EsaRiskObjectModel.__table__.columns
+            if c.name != "designation"
+        }
+        db.execute(
+            stmt.on_conflict_do_update(index_elements=["designation"], set_=update_cols)
+        )
+
+    # 2. Remove any ESA risk objects that were not included in this upsert (i.e., they are stale)
+    db.execute(delete(EsaRiskObjectModel).where(EsaRiskObjectModel.synced_at < now))
+
+    # 3. Upsert of the ESA cache metadata row, con "upsert" for uniqueness on "source"
+    meta_stmt = pg_insert(EsaCacheMetadata).values(
+        source="esa_risk",
         fetched_at=now,
-        expires_at=now + timedelta(hours=body.ttl_hours),
+        expires_at=expires,
         total=len(body.items),
-        payload=items_payload,
     )
-    db.add(snap)
+    db.execute(
+        meta_stmt.on_conflict_do_update(
+            index_elements=["source"],
+            set_={
+                "fetched_at": meta_stmt.excluded.fetched_at,
+                "expires_at": meta_stmt.excluded.expires_at,
+                "total": meta_stmt.excluded.total,
+            },
+        )
+    )
+
+    # One single commit for all changes (upsert of risk objects + upsert of metadata)
     db.commit()
-    db.refresh(snap)
 
     return EsaCacheResponse(
-        fetched_at=_ensure_utc(snap.fetched_at),
-        expires_at=_ensure_utc(snap.expires_at),
+        fetched_at=now,
+        expires_at=expires,
         is_stale=False,
-        total=snap.total,
-        items=snap.payload,
+        total=len(body.items),
+        items=body.items,
     )
 
 
