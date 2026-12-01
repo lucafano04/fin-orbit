@@ -4,6 +4,7 @@ from typing import Any
 import httpx2
 
 from app.core.config import settings
+from app.schemas.policy import PolicyCreate
 from app.schemas.quote import QuoteCreate, QuoteResponse
 
 class DataServiceError(Exception):
@@ -19,8 +20,15 @@ class DataServiceValidationError(Exception):
 
 
 def _raise_validation_or_error(resp: httpx2.Response, operation: str) -> None:
-    if resp.status_code in (400, 422):
+    if resp.status_code in (400, 404, 409, 422):
         data = resp.json()
+        err = data.get("error") if isinstance(data, dict) else None
+        if isinstance(err, dict):
+            raise DataServiceValidationError(
+                status_code=resp.status_code,
+                detail=err.get("message", data),
+                error_code=err.get("code", "validation_error"),
+            )
         raise DataServiceValidationError(
             status_code=resp.status_code,
             detail=data.get("detail", data),
@@ -189,4 +197,29 @@ async def list_quotes(
 
     if resp.status_code >= 400:
         _raise_validation_or_error(resp, "Failed to list quotes")
+    return resp.json()
+
+
+async def create_policy(
+    body: PolicyCreate,
+    request_id: str,
+    user_id: str,
+) -> dict[str, Any]:
+    headers: dict[str, str] = {
+        "X-Request-Id": request_id,
+        "X-User-Id": user_id,
+    }
+
+    async with httpx2.AsyncClient(timeout=settings.http_timeout_seconds) as client:
+        try:
+            resp = await client.post(
+                f"{settings.data_service_url}/policies",
+                json=body.model_dump(mode="json"),
+                headers=headers,
+            )
+        except httpx2.HTTPError as exc:
+            raise DataServiceError(f"Data service unreachable: {exc}") from exc
+
+    if resp.status_code >= 400:
+        _raise_validation_or_error(resp, "Failed to create policy")
     return resp.json()

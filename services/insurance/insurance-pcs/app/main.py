@@ -3,7 +3,7 @@ from uuid import uuid4
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from app.routers import neos, quotes
+from app.routers import neos, policies, quotes
 from app.services.data_service_client import (
     DataServiceError,
     DataServiceValidationError,
@@ -92,3 +92,4 @@ async def upstream_validation_error_handler(
 
 app.include_router(neos.router)
 app.include_router(quotes.router)
+app.include_router(policies.router)
