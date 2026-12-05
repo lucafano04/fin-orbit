@@ -9,7 +9,7 @@ type Row = Record<string, unknown>
 const iso = (d: unknown) => (d as Date).toISOString()
 
 const HOROSCOPE = 'sign, day::text AS date, text, fetched_at'
-const SIGNAL = 'company_id, day::text AS date, ceo_id, ceo_name, sign, horoscope_date::text AS horoscope_date, score, signal, computed_at'
+const SIGNAL = 'company_id, day::text AS date, ceo_id, ceo_name, company_name, sign, horoscope_date::text AS horoscope_date, score, signal, computed_at'
 
 const TOP = 'day::text AS date, items, fetched_at'
 const FAVOURITE = 'company_id, company_name, added_at'
@@ -48,13 +48,13 @@ export function pgStore(pool: Pick<Pool, 'query'>): Store {
 
     async putSignal(companyId, date, i) {
       const { rows } = await pool.query(
-        `INSERT INTO signals (company_id, day, ceo_id, ceo_name, sign, horoscope_date, score, signal)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+        `INSERT INTO signals (company_id, day, ceo_id, ceo_name, sign, horoscope_date, score, signal, company_name)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
          ON CONFLICT (company_id, day) DO UPDATE SET
-           ceo_id = EXCLUDED.ceo_id, ceo_name = EXCLUDED.ceo_name, sign = EXCLUDED.sign,
+           ceo_id = EXCLUDED.ceo_id, ceo_name = EXCLUDED.ceo_name, company_name = EXCLUDED.company_name, sign = EXCLUDED.sign,
            horoscope_date = EXCLUDED.horoscope_date, score = EXCLUDED.score, signal = EXCLUDED.signal, computed_at = now()
          RETURNING ${SIGNAL}`,
-        [companyId, date, i.ceo_id, i.ceo_name, i.sign, i.horoscope_date, i.score, i.signal],
+        [companyId, date, i.ceo_id, i.ceo_name, i.sign, i.horoscope_date, i.score, i.signal, i.company_name],
       )
       return signal(rows[0])
     },

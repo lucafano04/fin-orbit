@@ -4,7 +4,7 @@ import { buildApp } from '../src/app.ts'
 import { SIGNS } from '../src/signs.ts'
 import { memoryStore } from './memory-store.ts'
 
-const signalBody = { ceo_id: 'Q106028933', ceo_name: 'John Ternus', sign: 'taurus', horoscope_date: '2026-11-27', score: 0.5287, signal: 'buy' }
+const signalBody = { ceo_id: 'Q106028933', ceo_name: 'John Ternus', company_name: 'Apple Inc.', sign: 'taurus', horoscope_date: '2026-11-27', score: 0.5287, signal: 'buy' }
 const json = { 'content-type': 'application/json' }
 
 describe('api', () => {
@@ -71,6 +71,12 @@ describe('api', () => {
       const { ceo_name, ...withoutName } = signalBody
       const r = await app.inject({ method: 'PUT', url: '/signals/Q2283/2026-11-27', headers: json, payload: withoutName })
       expect([r.statusCode, r.json().ceo_name]).toEqual([200, null])
+    })
+
+    it('company_name is optional and stored as null', async () => {
+      const { company_name, ...without } = signalBody
+      const r = await app.inject({ method: 'PUT', url: '/signals/Q95/2026-11-27', headers: json, payload: without })
+      expect([r.statusCode, r.json().company_name]).toEqual([200, null])
     })
 
     it('PUT overwrites the day of a company only', async () => {

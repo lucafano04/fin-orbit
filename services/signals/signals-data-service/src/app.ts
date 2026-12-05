@@ -47,6 +47,7 @@ const horoscopeOut = {
 const signalFields = {
   ceo_id: { type: 'string', pattern: '^Q[1-9][0-9]{0,9}$', description: 'Wikidata QID of the CEO' },
   ceo_name: { type: 'string', nullable: true, maxLength: 200 },
+  company_name: { type: 'string', nullable: true, maxLength: 200 },
   sign,
   horoscope_date: { ...date, description: 'Day of the horoscope that was analysed' },
   score: { type: 'number', minimum: -1, maximum: 1 },
@@ -85,7 +86,7 @@ const putSignalSchema = {
   summary: 'Store (or overwrite) the final signal of a company for a day',
   description: 'Idempotent upsert, always 200.',
   params: signalParams,
-  body: { type: 'object', required: Object.keys(signalFields).filter((k) => k !== 'ceo_name'), properties: signalFields },
+  body: { type: 'object', required: Object.keys(signalFields).filter((k) => k !== 'ceo_name' && k !== 'company_name'), properties: signalFields },
   response: { 200: signalOut, 422: errorSchema },
 } as const
 
@@ -216,7 +217,7 @@ export async function buildApp(opts: { logger?: boolean; store: Store }) {
     return hit ?? reply.status(404).send(envelope(req.id, 'not_found', 'signal not cached'))
   })
   app.put<{ Params: { company_id: string; date: string }; Body: SignalInput }>('/signals/:company_id/:date', { schema: documented(putSignalSchema, examples.putSignal) }, async (req) =>
-    store.putSignal(req.params.company_id, req.params.date, { ...req.body, ceo_name: req.body.ceo_name ?? null }),
+    store.putSignal(req.params.company_id, req.params.date, { ...req.body, ceo_name: req.body.ceo_name ?? null, company_name: req.body.company_name ?? null }),
   )
 
   app.get<{ Params: { date: string } }>('/top-companies/:date', { schema: documented(getTopSchema, examples.getTop) }, async (req, reply) => {

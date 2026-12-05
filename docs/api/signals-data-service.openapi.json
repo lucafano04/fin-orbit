@@ -387,6 +387,7 @@
                     "date",
                     "ceo_id",
                     "ceo_name",
+                    "company_name",
                     "sign",
                     "horoscope_date",
                     "score",
@@ -411,6 +412,11 @@
                       "description": "Wikidata QID of the CEO"
                     },
                     "ceo_name": {
+                      "type": "string",
+                      "nullable": true,
+                      "maxLength": 200
+                    },
+                    "company_name": {
                       "type": "string",
                       "nullable": true,
                       "maxLength": 200
@@ -462,6 +468,7 @@
                     "date": "2026-11-30",
                     "ceo_id": "Q106028933",
                     "ceo_name": "John Ternus",
+                    "company_name": "Apple Inc.",
                     "sign": "taurus",
                     "horoscope_date": "2026-11-30",
                     "score": 0.183,
@@ -583,6 +590,11 @@
                     "nullable": true,
                     "maxLength": 200
                   },
+                  "company_name": {
+                    "type": "string",
+                    "nullable": true,
+                    "maxLength": 200
+                  },
                   "sign": {
                     "type": "string",
                     "enum": [
@@ -624,6 +636,7 @@
                 "example": {
                   "ceo_id": "Q106028933",
                   "ceo_name": "John Ternus",
+                  "company_name": "Apple Inc.",
                   "sign": "taurus",
                   "horoscope_date": "2026-11-30",
                   "score": 0.183,
@@ -668,6 +681,7 @@
                     "date",
                     "ceo_id",
                     "ceo_name",
+                    "company_name",
                     "sign",
                     "horoscope_date",
                     "score",
@@ -692,6 +706,11 @@
                       "description": "Wikidata QID of the CEO"
                     },
                     "ceo_name": {
+                      "type": "string",
+                      "nullable": true,
+                      "maxLength": 200
+                    },
+                    "company_name": {
                       "type": "string",
                       "nullable": true,
                       "maxLength": 200
@@ -743,6 +762,7 @@
                     "date": "2026-11-30",
                     "ceo_id": "Q106028933",
                     "ceo_name": "John Ternus",
+                    "company_name": "Apple Inc.",
                     "sign": "taurus",
                     "horoscope_date": "2026-11-30",
                     "score": 0.183,
