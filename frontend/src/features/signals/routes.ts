@@ -7,6 +7,6 @@ export default [
   {
     path: '/favourites',
     component: () => import('./pages/FavouritesPage.vue'),
-    meta: { requiresAuth: true, nav: { label: 'Favourites', icon: 'star' } },
+    meta: { requiresAuth: true, nav: { label: 'Favourites', icon: 'star', account: true } },
   },
 ] satisfies RouteRecordRaw[]
