@@ -16,7 +16,7 @@ function devHttps() {
 }
 
 export default defineConfig(() => ({
-  boot: [],
+  boot: ['session'], // boot/api.ts is a plain module, not listed here
   css: ['app.css'],
   extras: ['roboto-font', 'material-icons'],
   build: {

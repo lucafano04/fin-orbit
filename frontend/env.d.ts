@@ -1,15 +1,5 @@
-/**
- * Add types (that are not auto-magically added by Quasar CLI already)
- * for your custom variables to avoid TypeScript errors, like dynamic
- * process.env variables or definitions in dotenv files configured ONLY
- * for the /quasar.config file itself.
- *
- * https://quasar.dev/quasar-cli-vite/handling-import-meta-env#type-inference
- *
- * @example
- * interface ImportMetaEnv {
- *   readonly MY_VAR: string;
- *   readonly MY_OTHER_VAR: string;
- * }
- */
-interface ImportMetaEnv {}
+// Types of the variables compiled into the page. https://quasar.dev/quasar-cli-vite/handling-import-meta-env
+interface ImportMetaEnv {
+  // id of the Telegram bot (public); the Docker build takes it from TELEGRAM_CLIENT_ID of the .env
+  readonly QCLI_TELEGRAM_CLIENT_ID?: string
+}

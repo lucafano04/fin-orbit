@@ -1,102 +1,65 @@
 <template>
-  <q-layout view="lHh Lpr lFf">
+  <q-layout view="hHh lpR fFf">
     <q-header elevated>
       <q-toolbar>
-        <q-btn
-          flat
-          dense
-          round
-          icon="menu"
-          aria-label="Menu"
-          @click="toggleLeftDrawer"
-        />
-
-        <q-toolbar-title>
-          Quasar App
+        <q-btn class="lt-md" flat dense round icon="menu" aria-label="Menu" @click="drawer = !drawer" />
+        <q-toolbar-title shrink>
+          <router-link to="/" class="text-white" style="text-decoration: none">Fin Orbit</router-link>
         </q-toolbar-title>
-
-        <div>Quasar v{{ $q.version }}</div>
+        <nav class="gt-sm q-ml-md">
+          <q-btn v-for="item in navItems" :key="item.path" flat no-caps :to="item.path" :icon="item.icon" :label="item.label" />
+        </nav>
+        <q-space />
+        <q-btn v-if="!user" flat no-caps icon="login" label="Sign in" :to="loginLocation(route.fullPath)" />
+        <q-btn-dropdown v-else flat no-caps no-wrap icon="account_circle" aria-label="Account">
+          <q-list>
+            <q-item-label header>{{ user.display_name }}</q-item-label>
+            <q-item v-close-popup clickable to="/profile">
+              <q-item-section>Profile</q-item-section>
+            </q-item>
+            <q-item v-close-popup clickable @click="signOut">
+              <q-item-section>Sign out</q-item-section>
+            </q-item>
+          </q-list>
+        </q-btn-dropdown>
       </q-toolbar>
     </q-header>
 
-    <q-drawer
-      v-model="leftDrawerOpen"
-      show-if-above
-      bordered
-    >
+    <q-drawer v-model="drawer" bordered behavior="mobile">
       <q-list>
-        <q-item-label
-          header
-        >
-          Essential Links
-        </q-item-label>
-
-        <EssentialLink
-          v-for="link in linksList"
-          :key="link.label"
-          v-bind="link"
-        />
+        <q-item v-for="item in navItems" :key="item.path" clickable exact :to="item.path">
+          <q-item-section avatar><q-icon :name="item.icon" /></q-item-section>
+          <q-item-section>{{ item.label }}</q-item-section>
+        </q-item>
       </q-list>
     </q-drawer>
 
     <q-page-container>
       <router-view />
     </q-page-container>
+
+    <q-footer>
+      <div class="q-pa-sm text-center text-caption">
+        Entertainment only: fictional signals derived from horoscopes, not financial advice.
+      </div>
+    </q-footer>
   </q-layout>
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue';
-import EssentialLink, { type EssentialLinkProps } from '@/components/EssentialLink.vue';
+import { ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { useSession } from '@/composables/useSession'
+import { loginLocation } from '@/router/redirect'
+import { navItems } from '@/router/routes'
 
-const linksList: EssentialLinkProps[] = [
-  {
-    label: 'Docs',
-    caption: 'quasar.dev',
-    icon: 'school',
-    link: 'https://quasar.dev'
-  },
-  {
-    label: 'GitHub',
-    caption: 'github.com/quasarframework',
-    icon: 'code',
-    link: 'https://github.com/quasarframework'
-  },
-  {
-    label: 'Discord Chat Channel',
-    caption: 'chat.quasar.dev',
-    icon: 'chat',
-    link: 'https://chat.quasar.dev'
-  },
-  {
-    label: 'Forum',
-    caption: 'forum.quasar.dev',
-    icon: 'record_voice_over',
-    link: 'https://forum.quasar.dev'
-  },
-  {
-    label: 'Twitter',
-    caption: '@quasarframework',
-    icon: 'rss_feed',
-    link: 'https://twitter.quasar.dev'
-  },
-  {
-    label: 'Facebook',
-    caption: '@QuasarFramework',
-    icon: 'public',
-    link: 'https://facebook.quasar.dev'
-  },
-  {
-    label: 'Quasar Awesome',
-    caption: 'Community Quasar projects',
-    icon: 'favorite',
-    link: 'https://awesome.quasar.dev'
-  }
-];
+const route = useRoute()
+const router = useRouter()
+const { user, logout } = useSession()
+const drawer = ref(false)
 
-const leftDrawerOpen = ref(false);
-
-function toggleLeftDrawer () {
-  leftDrawerOpen.value = !leftDrawerOpen.value;
+function signOut() {
+  logout()
+  void router.push('/')
 }
 </script>
