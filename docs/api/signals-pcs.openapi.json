@@ -348,7 +348,7 @@
     "/signals/{company_id}": {
       "get": {
         "summary": "Signal of one company for today",
-        "description": "Orchestration: cache -> wikidata-adapter (current CEO and birth date) -> zodiac sign -> cache/horoscope-adapter -> sentiment-service -> cache. 404 `not_found`: the QID is not a business on Wikidata. 422 `ceo_not_found` / `birth_date_unknown`: no signal can be built for it. Cold calls take several seconds (Wikidata); cached ones are instant.",
+        "description": "Orchestration: cache -> wikidata-adapter (current CEO and birth date) -> zodiac sign -> cache/horoscope-adapter -> sentiment-service -> cache. 404 `not_found`: the QID is not a business on Wikidata. 422 `ceo_not_found` / `birth_date_unknown`: no signal can be built for it. `company_name` and `horoscope_text` (the text that was analysed) can be null. Cold calls take several seconds (Wikidata); cached ones are instant.",
         "parameters": [
           {
             "schema": {
@@ -379,7 +379,9 @@
                     "score",
                     "signal",
                     "computed_at",
-                    "cached"
+                    "cached",
+                    "company_name",
+                    "horoscope_text"
                   ],
                   "properties": {
                     "disclaimer": {
@@ -443,6 +445,16 @@
                     "cached": {
                       "type": "boolean",
                       "description": "true when it was read from signals-data-service instead of being computed now"
+                    },
+                    "company_name": {
+                      "type": "string",
+                      "nullable": true,
+                      "example": "Apple Inc."
+                    },
+                    "horoscope_text": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "The horoscope that was analysed; null when it is no longer cached"
                     }
                   },
                   "example": {
@@ -458,7 +470,9 @@
                     "score": 0.183,
                     "signal": "sell",
                     "computed_at": "2026-11-30T13:22:36.351Z",
-                    "cached": false
+                    "cached": false,
+                    "company_name": "Apple Inc.",
+                    "horoscope_text": "A steady day: patience will serve you better than haste."
                   }
                 }
               }

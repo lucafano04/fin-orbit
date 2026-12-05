@@ -60,10 +60,20 @@ const companySchema = {
   description:
     'Orchestration: cache -> wikidata-adapter (current CEO and birth date) -> zodiac sign -> cache/horoscope-adapter -> sentiment-service -> cache. ' +
     '404 `not_found`: the QID is not a business on Wikidata. 422 `ceo_not_found` / `birth_date_unknown`: no signal can be built for it. ' +
+    '`company_name` and `horoscope_text` (the text that was analysed) can be null. ' +
     'Cold calls take several seconds (Wikidata); cached ones are instant.',
   params: { type: 'object', required: ['company_id'], properties: { company_id: companyId } },
   response: {
-    200: { type: 'object', required: ['disclaimer', ...resultRequired], properties: { disclaimer: { type: 'string' }, ...resultProps } },
+    200: {
+      type: 'object',
+      required: ['disclaimer', ...resultRequired, 'company_name', 'horoscope_text'],
+      properties: {
+        disclaimer: { type: 'string' },
+        ...resultProps,
+        company_name: { type: 'string', nullable: true, examples: ['Apple Inc.'] },
+        horoscope_text: { type: 'string', nullable: true, description: 'The horoscope that was analysed; null when it is no longer cached' },
+      },
+    },
     404: errorSchema,
     422: errorSchema,
     502: errorSchema,

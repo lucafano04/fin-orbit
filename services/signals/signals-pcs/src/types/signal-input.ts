@@ -5,6 +5,7 @@ import type { SignalValue } from './signal-value.ts'
 export interface SignalInput {
   ceo_id: string
   ceo_name: string | null
+  company_name: string | null
   sign: Sign
   horoscope_date: string
   score: number

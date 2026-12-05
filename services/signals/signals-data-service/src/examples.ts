@@ -13,7 +13,7 @@ export function documented<S extends { body?: object; response?: Record<number, 
 }
 
 const horoscope = { sign: 'aries', date: '2026-11-30', text: 'Things are likely to be pretty busy for Aries today.', fetched_at: '2026-11-30T13:22:30.000Z' }
-const signalBody = { ceo_id: 'Q106028933', ceo_name: 'John Ternus', sign: 'taurus', horoscope_date: '2026-11-30', score: 0.183, signal: 'sell' }
+const signalBody = { ceo_id: 'Q106028933', ceo_name: 'John Ternus', company_name: 'Apple Inc.', sign: 'taurus', horoscope_date: '2026-11-30', score: 0.183, signal: 'sell' }
 const signal = { company_id: 'Q312', date: '2026-11-30', ...signalBody, computed_at: '2026-11-30T13:22:36.351Z' }
 const topItems = [
   { id: 'Q312', name: 'Apple Inc.', ceo: { id: 'Q106028933', name: 'John Ternus', birth_date: '1975-05-19', birth_date_precision: 'day' }, market_cap: { amount: 5177000000000, currency: 'USD', as_of: '2026-11-14' } },

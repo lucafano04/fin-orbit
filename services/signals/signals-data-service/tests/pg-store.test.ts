@@ -11,7 +11,7 @@ import type { Store } from '../src/types/store.ts'
 import type { TopCompany } from '../src/types/top-company.ts'
 
 const url = process.env.TEST_DATABASE_URL
-const input: SignalInput = { ceo_id: 'Q106028933', ceo_name: 'John Ternus', sign: 'taurus', horoscope_date: '2026-11-27', score: 0.5287, signal: 'buy' }
+const input: SignalInput = { ceo_id: 'Q106028933', ceo_name: 'John Ternus', company_name: 'Apple Inc.', sign: 'taurus', horoscope_date: '2026-11-27', score: 0.5287, signal: 'buy' }
 
 describe.skipIf(!url)('pgStore on real PostgreSQL', () => {
   const schema = `test_${randomUUID().replaceAll('-', '')}`
@@ -64,6 +64,12 @@ describe.skipIf(!url)('pgStore on real PostgreSQL', () => {
     expect(second).toMatchObject({ signal: 'sell', score: -0.4, ceo_name: null })
     expect(await store.getSignal('Q312', '2026-11-28')).toBeNull()
     expect(await store.getSignal('Q2283', '2026-11-27')).toBeNull()
+  })
+
+  it('migrate adds company_name to a signals table created without it', async () => {
+    await pool.query('ALTER TABLE signals DROP COLUMN company_name')
+    await migrate(pool)
+    expect((await store.putSignal('Q95', '2026-11-27', input)).company_name).toBe('Apple Inc.')
   })
 
   it('top ranking: JSONB round trip keeps order, nulls and numbers; upsert replaces the day; one row per day', async () => {
