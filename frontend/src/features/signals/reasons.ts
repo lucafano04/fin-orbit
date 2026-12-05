@@ -6,3 +6,6 @@ export const REASONS: Record<UnavailableReason, string> = {
   company_not_found: 'Not found on Wikidata as a business.',
   upstream_error: 'A data source did not answer. Try again later.',
 }
+
+// the server's 409 favourites_limit_reached, said to the user
+export const LIMIT_REACHED = 'You can follow at most 50 companies.'
