@@ -50,6 +50,7 @@
               round
               dense
               icon="delete"
+              :disable="changing(item.company_id)"
               :aria-label="`Remove ${item.company_name ?? item.company_id} from favourites`"
               @click="drop(item.company_id)"
             />
@@ -70,7 +71,7 @@ import { useFavourites } from '../composables/useFavourites'
 import { LIMIT_REACHED, REASONS } from '../reasons'
 
 const $q = useQuasar()
-const { items, loaded, loading, error, has, load, add, remove } = useFavourites()
+const { items, loaded, loading, error, has, changing, load, add, remove } = useFavourites()
 
 // every visit asks again: yesterday's signals must not stay on screen
 const refresh = () => void load({ force: true })
@@ -87,6 +88,7 @@ async function addById(): Promise<void> {
     problem.value = 'Use a Wikidata ID such as Q312'
     return
   }
+  if (changing(id)) return // being saved or removed right now: the text stays, to press Add again
   if (has(id)) {
     problem.value = 'Already in your favourites'
     return

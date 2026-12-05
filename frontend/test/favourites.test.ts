@@ -81,3 +81,16 @@ it('signing out empties the list and ignores the late answer', async () => {
   await loading
   expect([ids(fav), fav.has('Q1'), fav.loaded.value]).toEqual([[], false, false])
 })
+
+it('changes a company one call at a time, so a removal cannot overtake its own add', async () => {
+  const put = deferred<Response>()
+  fetchMock.mockReturnValueOnce(put.promise)
+  const { fav } = await load()
+  const adding = fav.add('Q5')
+  expect(fav.changing('Q5')).toBe(true)
+  await fav.remove('Q5') // the server may answer a DELETE before this PUT, and keep the company
+  expect([fetchMock.mock.calls.length, fav.has('Q5'), fav.changing('Q1')]).toEqual([1, true, false])
+  put.resolve(reply(200, { company_id: 'Q5', company_name: null, added_at: '2026-12-01T10:00:00Z' }))
+  await adding
+  expect(fav.changing('Q5')).toBe(false)
+})

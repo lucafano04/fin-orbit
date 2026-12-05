@@ -1,6 +1,6 @@
 // The signed-in user's favourites, shared by the stars and the favourites page. A change shows at once and is taken back
 // if the server refuses it; a list that arrives late never undoes a change made meanwhile.
-import { ref, shallowRef, watch } from 'vue'
+import { ref, shallowReactive, shallowRef, watch } from 'vue'
 import type { Ref } from 'vue'
 import { ApiError } from '../../../boot/api'
 import { useSession } from '../../../composables/useSession'
@@ -13,7 +13,7 @@ const loaded = ref(false)
 const loading = ref(false)
 const error = shallowRef<ApiError | null>(null)
 
-const pending = new Set<{ id: string }>() // changes the server has not answered yet
+const pending = shallowReactive(new Set<{ id: string }>()) // changes the server has not answered yet
 let current: { changed: Set<string>; done: Promise<void> } | null = null // the load whose answer counts
 let owner = 0 // moves on when the user does: late answers about the previous one are dropped
 
@@ -32,6 +32,8 @@ watch(
 )
 
 const has = (id: string) => items.value.some((item) => item.company_id === id)
+// a company is changed one call at a time: two calls on their way could reach the server in the other order
+const changing = (id: string) => [...pending].some((change) => change.id === id)
 
 async function fetchList(mine: { changed: Set<string> }): Promise<void> {
   try {
@@ -79,7 +81,7 @@ async function settle(id: string, send: () => Promise<void>, undo: () => void): 
 }
 
 async function add(id: string): Promise<void> {
-  if (has(id)) return
+  if (changing(id) || has(id)) return
   const asked = owner
   items.value = [...items.value, { company_id: id, company_name: null, added_at: new Date().toISOString(), signal: null, unavailable_reason: null }]
   await settle(
@@ -97,7 +99,7 @@ async function add(id: string): Promise<void> {
 async function remove(id: string): Promise<void> {
   const at = items.value.findIndex((item) => item.company_id === id)
   const gone = items.value[at]
-  if (!gone) return
+  if (!gone || changing(id)) return
   items.value = items.value.filter((item) => item !== gone)
   await settle(
     id,
@@ -115,6 +117,7 @@ export function useFavourites() {
     loading: loading as Readonly<Ref<boolean>>,
     error: error as Readonly<Ref<ApiError | null>>,
     has,
+    changing,
     load,
     add,
     remove,
