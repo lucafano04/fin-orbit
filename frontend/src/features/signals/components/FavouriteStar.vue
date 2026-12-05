@@ -1,5 +1,5 @@
 <template>
-  <!-- .stop.prevent: the star sits inside rows that are links -->
+  <!-- .stop.prevent: a click on the star is never a click on what contains it -->
   <q-btn
     flat
     round
