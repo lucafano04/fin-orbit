@@ -23,14 +23,15 @@
           <SignalBadge :value="data.signal" />
           <span>Score {{ data.score.toFixed(2) }}</span>
         </div>
-        <q-linear-progress class="q-mt-sm" size="12px" rounded :value="(data.score + 1) / 2" aria-label="Score, from -1 to +1" />
-        <div class="row justify-between text-caption"><span>-1</span><span>+1</span></div>
+        <ScoreBar class="q-mt-sm" :score="data.score" />
       </q-card-section>
       <q-card-section v-if="data.horoscope_text">
-        <h2 class="text-subtitle1 q-my-none">Horoscope of {{ data.horoscope_date }}</h2>
+        <h2 class="text-subtitle1 q-my-none">
+          <span class="text-capitalize">{{ data.sign }}</span> horoscope for {{ dayOrToday(data.horoscope_date) }}
+        </h2>
         <p class="q-mb-none">{{ data.horoscope_text }}</p>
       </q-card-section>
-      <q-card-section class="text-caption">Signal for {{ data.date }}</q-card-section>
+      <q-card-section class="text-caption">Signal for {{ formatDate(data.date) }}</q-card-section>
     </q-card>
   </q-page>
 </template>
@@ -38,8 +39,10 @@
 <script setup lang="ts">
 import { computed, watch } from 'vue'
 import { useRoute } from 'vue-router'
+import { dayOrToday, formatDate } from '@/dates'
 import { COMPANY_ID, getCompany } from '../api'
 import FavouriteStar from '../components/FavouriteStar.vue'
+import ScoreBar from '../components/ScoreBar.vue'
 import SignalBadge from '../components/SignalBadge.vue'
 import { useRequest } from '../composables/useRequest'
 import { REASONS } from '../reasons'

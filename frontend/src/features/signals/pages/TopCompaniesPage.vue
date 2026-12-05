@@ -13,7 +13,7 @@
     </div>
 
     <template v-else-if="data">
-      <p class="text-caption">Signals of {{ data.date }}</p>
+      <p class="text-caption">Signals of {{ formatDate(data.date) }}</p>
       <p v-if="!data.items.length">No signals today.</p>
       <q-list v-else bordered separator>
         <q-item v-for="item in data.items" :key="item.company_id">
@@ -48,6 +48,7 @@
 </template>
 
 <script setup lang="ts">
+import { formatDate } from '@/dates'
 import { getTop } from '../api'
 import FavouriteStar from '../components/FavouriteStar.vue'
 import SignalBadge from '../components/SignalBadge.vue'
