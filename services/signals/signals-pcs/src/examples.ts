@@ -22,7 +22,7 @@ const badId = err('validation_error', 'params/company_id must match pattern "^Q[
 export const examples = {
   company: {
     response: {
-      200: { disclaimer, ...apple },
+      200: { disclaimer, ...apple, company_name: 'Apple Inc.', horoscope_text: 'A steady day: patience will serve you better than haste.' },
       404: err('not_found', 'company not found on Wikidata (or not a business)'),
       422: err('birth_date_unknown', 'the CEO has no exact birth date on Wikidata, so there is no zodiac sign'),
       502: err('upstream_error', 'wikidata-adapter timed out'),
