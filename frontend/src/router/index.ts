@@ -1,6 +1,7 @@
 import { defineRouter } from '#q-app'
 import { createMemoryHistory, createRouter, createWebHashHistory, createWebHistory } from 'vue-router'
 import { useSession } from '@/composables/useSession'
+import { recoverFailedPageLoad } from './recover'
 import { loginLocation } from './redirect'
 import routes from './routes'
 
@@ -17,6 +18,7 @@ export default defineRouter(() => {
   })
 
   router.beforeEach((to) => (to.meta.requiresAuth && !useSession().isLoggedIn.value ? loginLocation(to.fullPath) : true))
+  recoverFailedPageLoad(router, (path) => window.location.assign(path))
 
   return router
 })
