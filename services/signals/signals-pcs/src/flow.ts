@@ -39,6 +39,10 @@ const fromStored = (s: StoredSignal, cached: boolean): SignalResult => ({
   horoscope_date: s.horoscope_date, score: s.score, signal: s.signal, computed_at: s.computed_at, cached,
 })
 
+// signals-data-service takes at most 200 characters (a Wikidata label can have 250): a longer name would make it refuse
+// the whole signal, which looks like an outage and switches the cache off for the rest of the request
+const cut = (name: string | null) => name?.slice(0, 200) ?? null
+
 export function createFlow(c: Clients, now: () => Date, log: Log) {
   const newCtx = (reqId: string): Ctx => ({ today: now().toISOString().slice(0, 10), reqId, horoscopes: new Map(), cacheDown: false })
 
@@ -75,7 +79,7 @@ export function createFlow(c: Clients, now: () => Date, log: Log) {
     const sign = zodiacSign(ceo.birth_date)
     const horoscope = await horoscopeOf(sign, ctx)
     const { score, signal } = await c.sentiment.analyze(horoscope.text, ctx.reqId)
-    const input: SignalInput = { ceo_id: ceo.id, ceo_name: ceo.name, company_name: company.name, sign, horoscope_date: horoscope.date, score, signal }
+    const input: SignalInput = { ceo_id: ceo.id, ceo_name: cut(ceo.name), company_name: cut(company.name), sign, horoscope_date: horoscope.date, score, signal }
     const local: SignalResult = { company_id: company.id, date: ctx.today, ceo: { id: ceo.id, name: ceo.name }, sign, horoscope_date: horoscope.date, score, signal, computed_at: now().toISOString(), cached: false }
 
     // a horoscope dated another day (source lagging around midnight) must not be stored as today's signal

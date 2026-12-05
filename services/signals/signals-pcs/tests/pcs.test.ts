@@ -125,6 +125,13 @@ describe('GET /signals/:company_id: company name and horoscope text', () => {
     horoscopes.clear()
     expect(both(await app.inject({ url: '/signals/Q312' }))).toEqual([null, null])
   })
+  it('names longer than the cache accepts are cut, so the signal is still stored', async () => {
+    const long = 'n'.repeat(250) // the longest label Wikidata allows; signals-data-service takes 200
+    const { app, signals } = await setup({ companies: [company('Q312', long, '1975-05-19', long)] })
+    await app.inject({ url: '/signals/Q312' })
+    const stored = signals.get(`Q312/${TODAY}`)
+    expect([stored?.company_name?.length, stored?.ceo_name?.length]).toEqual([200, 200])
+  })
   it('the text is there even with the cache service down', async () => {
     const { app, state } = await setup({ companies: [apple] })
     state.cacheDown = true
