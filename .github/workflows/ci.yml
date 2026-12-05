@@ -82,6 +82,25 @@ jobs:
       - run: npm run typecheck
       - run: npm test
 
+  # Web UI (Quasar): types, unit tests and build
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
   # Insurance area (Python): the services that have tests.
   # insurance-data-service is not listed yet: test_quote_and_policy_lifecycle posts a quote without the coverage dates that
   # the model now requires (422 instead of 201). Add it back as soon as that test is updated.
@@ -121,6 +140,12 @@ jobs:
           code=$(curl -sk -o /dev/null -w '%{http_code}' https://127.0.0.1:8481/api/signals/favourites)
           [ "$code" = 401 ] || { echo "::error::/api/signals/favourites without login answered $code, expected 401"; exit 1; }
           curl -fsk https://127.0.0.1:8481/api/signals/health
+      - name: the web app is served, also on its own routes
+        run: |
+          for path in / /profile; do
+            curl -fsk "https://127.0.0.1:8481$path" | grep -q '<title>Fin Orbit</title>' || { echo "::error::$path does not return the app"; exit 1; }
+          done
+          curl -fskI https://127.0.0.1:8481/profile | grep -qi '^content-security-policy:' || { echo "::error::the app page has no CSP"; exit 1; }
       - name: logs and state when something failed
         if: failure()
         run: |
