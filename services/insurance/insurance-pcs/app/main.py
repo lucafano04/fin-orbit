@@ -12,6 +12,7 @@ from app.services.neo_adapter_client import (
     UpstreamError,
     UpstreamValidationError,
 )
+from app.services.pdf_client import PdfServiceError
 
 app = FastAPI(
     title="Insurance Process-Centric Service",
@@ -40,6 +41,20 @@ async def data_service_error_handler(request: Request, exc: DataServiceError):
         content={
             "error": {
                 "code": "data_service_error",
+                "message": str(exc),
+                "request_id": request.headers.get("X-Request-Id", str(uuid4())),
+            }
+        },
+    )
+
+
+@app.exception_handler(PdfServiceError)
+async def pdf_service_error_handler(request: Request, exc: PdfServiceError):
+    return JSONResponse(
+        status_code=502,
+        content={
+            "error": {
+                "code": "pdf_service_error",
                 "message": str(exc),
                 "request_id": request.headers.get("X-Request-Id", str(uuid4())),
             }

@@ -9,6 +9,7 @@ services:
       ESA_ADAPTER_URL: http://esa-neo-adapter:8101
       NASA_ADAPTER_URL: http://nasa-neo-adapter:8105
       PREMIUM_SERVICE_URL: http://premium-service:8103
+      POLICY_PDF_SERVICE_URL: http://policy-pdf-service:8104
       AUTH_SERVICE_URL: http://auth-service:8001
     depends_on:
       - insurance-data-service
@@ -20,6 +21,17 @@ services:
     profiles: ["insurance"]
     ports:
       - "8103:8103"
+
+  policy-pdf-service:
+    build: ./policy-pdf-service
+    profiles: ["insurance"]
+    ports:
+      - "8104:8104"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8104/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
 
   esa-neo-adapter:
     build: ./esa-neo-adapter
