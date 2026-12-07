@@ -53,6 +53,9 @@ services:
   insurance-data-service:
     <<: *server
     ports: !reset []
+  policy-pdf-service:
+    <<: *server
+    ports: !reset []
   insurance-db:
     <<: *server
 
