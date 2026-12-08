@@ -7,7 +7,7 @@
       </q-avatar>
       <h1 class="text-h5 q-mb-none">{{ user.display_name }}</h1>
       <p class="text-subtitle1">{{ user.username ? `@${user.username}` : 'No username' }}</p>
-      <p>Joined {{ new Date(user.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) }}</p>
+      <p>Joined {{ formatDate(user.created_at) }}</p>
       <q-btn outline color="primary" no-caps label="Sign out" @click="signOut" />
     </template>
   </q-page>
@@ -16,6 +16,7 @@
 <script setup lang="ts">
 import { useRouter } from 'vue-router'
 import { useSession } from '@/composables/useSession'
+import { formatDate } from '@/dates'
 
 const router = useRouter()
 const { user, logout } = useSession()

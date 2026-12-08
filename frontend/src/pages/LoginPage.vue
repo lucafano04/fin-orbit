@@ -2,6 +2,10 @@
   <q-page class="column flex-center q-pa-md text-center">
     <h1 class="text-h5">Sign in</h1>
     <p v-if="!clientId">Telegram sign-in is not configured on this server.</p>
+    <template v-else-if="serverDown">
+      <p role="alert">Sign-in is not available right now: the server is not ready.</p>
+      <q-btn color="primary" label="Retry" @click="load" />
+    </template>
     <template v-else>
       <p>Use your Telegram account to keep a list of favourite companies.</p>
       <q-btn
@@ -26,7 +30,7 @@
 import { onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ApiError } from '@/boot/api'
-import { useSession } from '@/composables/useSession'
+import { authAvailable, useSession } from '@/composables/useSession'
 import { safeRedirect } from '@/router/redirect'
 import { loadTelegram } from '@/telegram'
 import type { TelegramAuthData } from '@/types/telegram'
@@ -36,13 +40,20 @@ const route = useRoute()
 const router = useRouter()
 const { isLoggedIn, loginWithTelegram } = useSession()
 const script = ref<'loading' | 'ready' | 'failed'>('loading')
+const serverDown = ref(false)
 const signingIn = ref(false)
 const problem = ref('')
 
 const leave = () => void router.replace(safeRedirect(route.query.redirect))
 
+// the button works only once the server has said it is ready and Telegram's script is there
 async function load() {
+  serverDown.value = false
   script.value = 'loading'
+  if (!(await authAvailable())) {
+    serverDown.value = true
+    return
+  }
   try {
     await loadTelegram()
     script.value = 'ready'

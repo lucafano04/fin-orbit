@@ -1,5 +1,6 @@
 from datetime import datetime, timedelta, timezone
 
+import httpx2
 import jwt
 from fastapi import HTTPException
 from fastapi.security import HTTPBearer
@@ -18,14 +19,29 @@ from app.core.config import (
 
 bearer_scheme = HTTPBearer()
 
-# PyJWKClient uses urllib internally. Telegram's JWKS endpoint returns gzip-
-# compressed bodies even when the client doesn't advertise gzip support, and
-# PyJWKClient doesn't decompress — causing a UnicodeDecodeError on json.load.
-# Setting "Accept-Encoding: identity" tells the server not to compress.
-jwks_client = PyJWKClient(
-    TELEGRAM_JWKS_URL,
-    headers={"Accept-Encoding": "identity"},
-)
+
+class TelegramJWKClient(PyJWKClient):
+    """PyJWKClient that can read Telegram's answer.
+
+    Telegram's JWKS endpoint gzips its body about half the time, whatever the request says (an "Accept-Encoding:
+    identity" header does not stop it), and PyJWKClient reads the raw bytes: json.load failed with a UnicodeDecodeError
+    and the login answered 500. httpx2 unzips the body; anything it cannot read is a PyJWKClientConnectionError, which
+    verify_telegram_id_token turns into a 502.
+    """
+
+    def fetch_data(self):
+        try:
+            response = httpx2.get(self.uri, timeout=self.timeout)
+            response.raise_for_status()
+            jwk_set = response.json()
+        except (httpx2.HTTPError, ValueError) as e:
+            raise jwt.PyJWKClientConnectionError(f'Fail to fetch data from the url, err: "{e}"') from e
+        if self.jwk_set_cache is not None:
+            self.jwk_set_cache.put(jwk_set)
+        return jwk_set
+
+
+jwks_client = TelegramJWKClient(TELEGRAM_JWKS_URL)
 
 
 def verify_telegram_id_token(id_token: str) -> dict:
