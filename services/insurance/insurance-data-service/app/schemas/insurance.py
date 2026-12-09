@@ -1,9 +1,32 @@
 from datetime import datetime, date
-from typing import Literal
+from typing import Literal, Optional
 from uuid import UUID
 from pydantic import BaseModel, Field
 from app.schemas.nasa import NasaCloseApproachObject
 from app.schemas.esa import EsaRiskObject
+
+
+class PersonDetails(BaseModel):
+    first_name: str = Field(..., min_length=1)
+    last_name: str = Field(..., min_length=1)
+    birth_place: str = Field(..., min_length=1)
+    birth_date: date
+    tax_code: Optional[str] = None
+
+
+class BuildingDetails(BaseModel):
+    address: str = Field(..., min_length=1)
+    city: Optional[str] = None
+    postal_code: Optional[str] = None
+
+
+class EventDetails(BaseModel):
+    event_name: str = Field(..., min_length=1)
+    location: Optional[str] = None
+    event_date: Optional[date] = None
+
+
+InsuredSubject = PersonDetails | BuildingDetails | EventDetails
 
 
 
@@ -15,6 +38,7 @@ class EsaCoverageResponseItem(BaseModel):
     coverage_start_date: date = Field(description="Start date of the insurance coverage")
     coverage_end_date: date = Field(description="End date of the insurance coverage")
     premium: float = Field()
+    insured_subject: Optional[InsuredSubject] = None
     object: EsaRiskObject
     
 
@@ -40,6 +64,7 @@ class RangeCoverageResponse(BaseModel):
     coverage_start_date: date = Field(description="Start date of the insurance coverage")
     coverage_end_date: date = Field(description="End date of the insurance coverage")
     duration_days: int = Field(gt=0, le=7, description="Duration of the insurance coverage in days. Maximum 7 days.")
+    insured_subject: Optional[InsuredSubject] = None
     nasa_items: list[NasaCoverageResponseItem] = Field()
     esa_items: list[EsaCoverageResponseItem] = Field()
 

@@ -1,7 +1,45 @@
 from datetime import date, datetime
 from typing import Literal, Optional
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 from uuid import UUID
+
+
+class PersonDetails(BaseModel):
+    first_name: str = Field(..., min_length=1, examples=["Samantha"])
+    last_name: str = Field(..., min_length=1, examples=["Cristoforetti"])
+    birth_place: str = Field(..., min_length=1, examples=["Milan"])
+    birth_date: date = Field(..., examples=["1977-04-26"])
+    tax_code: Optional[str] = Field(default=None, examples=["CRSSNT77D66F205X"])
+
+    @field_validator("birth_date")
+    @classmethod
+    def check_birth_date(cls, v: date) -> date:
+        if v >= date.today():
+            raise ValueError("birth_date must be in the past")
+        return v
+
+
+class BuildingDetails(BaseModel):
+    address: str = Field(..., min_length=1, examples=["Via Roma 10"])
+    city: Optional[str] = Field(default=None, examples=["Milan"])
+    postal_code: Optional[str] = Field(default=None, examples=["20121"])
+
+
+class EventDetails(BaseModel):
+    event_name: str = Field(..., min_length=1, examples=["Space Expo 2026"])
+    location: Optional[str] = Field(default=None, examples=["Milan"])
+    event_date: Optional[date] = Field(default=None, examples=["2026-12-20"])
+
+
+InsuredSubject = PersonDetails | BuildingDetails | EventDetails
+
+
+def _validate_insured_subject(coverage_type: int, subject: InsuredSubject) -> None:
+    expected = {1: PersonDetails, 2: BuildingDetails, 3: EventDetails}[coverage_type]
+    if not isinstance(subject, expected):
+        raise ValueError(
+            f"coverage_type={coverage_type} requires {expected.__name__}"
+        )
 
 
 class EsaQuoteItemRequest(BaseModel):
@@ -9,6 +47,12 @@ class EsaQuoteItemRequest(BaseModel):
     insurance_type: Literal["exact", "cum"]
     coverage_amount: float = Field(..., gt=0, examples=[100000.0])
     coverage_type: int = Field(..., ge=1, le=3, description="Different coverage (1: Person, 2: Building, 3: Event)")
+    insured_subject: InsuredSubject
+
+    @model_validator(mode="after")
+    def check_subject(self):
+        _validate_insured_subject(self.coverage_type, self.insured_subject)
+        return self
 
 
 class EsaQuoteRequest(BaseModel):
@@ -20,11 +64,13 @@ class RangeQuoteRequest(BaseModel):
     end_date: date = Field(description="End date of the insurance coverage")
     coverage_amount: float = Field(..., gt=0, examples=[100000.0])
     coverage_type: int = Field(..., ge=1, le=3, examples=[1])
+    insured_subject: InsuredSubject
 
     @model_validator(mode="after")
     def check_dates(self):
         if self.end_date < self.start_date:
             raise ValueError("end_date deve essere maggiore o uguale a start_date")
+        _validate_insured_subject(self.coverage_type, self.insured_subject)
         return self
 
 
@@ -51,6 +97,7 @@ class EsaCoverageResponseItem(BaseModel):
     coverage_start_date: date = Field(description="Start date of the insurance coverage")
     coverage_end_date: date = Field(description="End date of the insurance coverage")
     premium: float = Field()
+    insured_subject: Optional[InsuredSubject] = None
     object: EsaRiskObject
     
 
@@ -91,6 +138,7 @@ class RangeCoverageResponse(BaseModel):
     coverage_start_date: date = Field(description="Start date of the insurance coverage")
     coverage_end_date: date = Field(description="End date of the insurance coverage")
     duration_days: int = Field(gt=0, le=7, description="Duration of the insurance coverage in days. Maximum 7 days.")
+    insured_subject: Optional[InsuredSubject] = None
     nasa_items: list[NasaCoverageResponseItem] = Field()
     esa_items: list[EsaCoverageResponseItem] = Field()
 

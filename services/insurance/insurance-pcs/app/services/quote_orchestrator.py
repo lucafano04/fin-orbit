@@ -101,6 +101,7 @@ async def create_range_quote(body: RangeQuoteRequest, request_id: str, user_id: 
             coverage_start_date=body.start_date,
             coverage_end_date=body.end_date,
             duration_days=duration_days,
+            insured_subject=body.insured_subject,
             nasa_items=nasa_quote["items"] if nasa_quote else [],
             esa_items=esa_quote["items"] if esa_quote else [],
         ),
@@ -140,6 +141,8 @@ async def create_esa_quote(body: EsaQuoteRequest, request_id: str, user_id: str 
         ]
     }
     esa_cov_resp = await premium_client.calculate_esa(payload, request_id=request_id)
+    for item_resp, item_req in zip(esa_cov_resp.get("items", []), body.items):
+        item_resp["insured_subject"] = item_req.insured_subject.model_dump(mode="json")
     qoute_create = QuoteCreate(
         quote_type="esa",
         total_premium=esa_cov_resp["total_premium"],
