@@ -4,6 +4,29 @@ from uuid import UUID
 from pydantic import BaseModel, Field
 
 
+class PersonDetails(BaseModel):
+    first_name: str
+    last_name: str
+    birth_place: str
+    birth_date: date
+    tax_code: Optional[str] = None
+
+
+class BuildingDetails(BaseModel):
+    address: str
+    city: Optional[str] = None
+    postal_code: Optional[str] = None
+
+
+class EventDetails(BaseModel):
+    event_name: str
+    location: Optional[str] = None
+    event_date: Optional[date] = None
+
+
+InsuredSubject = PersonDetails | BuildingDetails | EventDetails
+
+
 class EsaRiskObject(BaseModel):
     designation: str
     name: Optional[str] = None
@@ -26,6 +49,7 @@ class EsaCoverageResponseItem(BaseModel):
     coverage_start_date: date
     coverage_end_date: date
     premium: float
+    insured_subject: Optional[InsuredSubject] = None
     object: EsaRiskObject
 
 
@@ -62,6 +86,7 @@ class RangeCoverageResponse(BaseModel):
     coverage_start_date: date
     coverage_end_date: date
     duration_days: int
+    insured_subject: Optional[InsuredSubject] = None
     nasa_items: list[NasaCoverageResponseItem]
     esa_items: list[EsaCoverageResponseItem]
 
