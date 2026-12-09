@@ -7,7 +7,7 @@
           <router-link to="/" class="text-white" style="text-decoration: none">Fin Orbit</router-link>
         </q-toolbar-title>
         <nav class="gt-sm q-ml-md">
-          <q-btn v-for="item in navItems" :key="item.path" flat no-caps :to="item.path" :icon="item.icon" :label="item.label" />
+          <q-btn v-for="item in mainItems" :key="item.path" flat no-caps :to="item.path" :icon="item.icon" :label="item.label" />
         </nav>
         <q-space />
         <q-btn v-if="!user" flat no-caps icon="login" label="Sign in" :to="loginLocation(route.fullPath)" />
@@ -16,6 +16,9 @@
             <q-item-label header>{{ user.display_name }}</q-item-label>
             <q-item v-close-popup clickable to="/profile">
               <q-item-section>Profile</q-item-section>
+            </q-item>
+            <q-item v-for="item in accountItems" :key="item.path" v-close-popup clickable :to="item.path">
+              <q-item-section>{{ item.label }}</q-item-section>
             </q-item>
             <q-item v-close-popup clickable @click="signOut">
               <q-item-section>Sign out</q-item-section>
@@ -27,7 +30,7 @@
 
     <q-drawer v-model="drawer" bordered behavior="mobile">
       <q-list>
-        <q-item v-for="item in navItems" :key="item.path" clickable exact :to="item.path">
+        <q-item v-for="item in mainItems" :key="item.path" clickable exact :to="item.path">
           <q-item-section avatar><q-icon :name="item.icon" /></q-item-section>
           <q-item-section>{{ item.label }}</q-item-section>
         </q-item>
@@ -57,6 +60,8 @@ const route = useRoute()
 const router = useRouter()
 const { user, logout } = useSession()
 const drawer = ref(false)
+const mainItems = navItems.filter((item) => !item.account)
+const accountItems = navItems.filter((item) => item.account)
 
 function signOut() {
   logout()

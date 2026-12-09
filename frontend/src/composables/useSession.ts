@@ -59,6 +59,16 @@ export async function restoreSession(): Promise<void> {
   }
 }
 
+// can a sign-in work right now? Only the auth service itself saying so counts, not an error page of nginx
+export async function authAvailable(): Promise<boolean> {
+  try {
+    await api('/auth/health')
+    return true
+  } catch {
+    return false
+  }
+}
+
 const user = computed(() => session.value?.user ?? null)
 const isLoggedIn = computed(() => session.value !== null)
 
