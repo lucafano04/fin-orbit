@@ -7,7 +7,11 @@ from pathlib import Path
 from fpdf import FPDF
 
 from app.schemas.policy import (
+    BuildingDetails,
     EsaCoverageResponse,
+    EventDetails,
+    InsuredSubject,
+    PersonDetails,
     PolicyPdfRequest,
     RangeCoverageResponse,
 )
@@ -132,6 +136,10 @@ _DEJAVU_BOLD_PATHS = [
     "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
     "/usr/share/fonts/TTF/DejaVuSans-Bold.ttf",
 ]
+_DEJAVU_ITALIC_PATHS = [
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans-Oblique.ttf",
+    "/usr/share/fonts/TTF/DejaVuSans-Oblique.ttf",
+]
 
 # Palette colori (Slate / Emerald / Accent / Expiry Amber)
 _COLOR_DARK = (15, 23, 42)         # #0F172A
@@ -144,6 +152,69 @@ _COLOR_ACCENT = (14, 116, 144)     # #0E7490
 _COLOR_ACTIVE_BG = (220, 252, 231) # #DCFCE7
 _COLOR_ACTIVE_FG = (22, 101, 52)   # #166534
 _COLOR_EXPIRY = (180, 83, 9)       # #B45309 (Ambra scuro per evidenziare Valid Until)
+
+# Colori per i 3 tipi di copertura (Person / Building / Event)
+_COLOR_PERSON = _COLOR_ACCENT      # #0E7490 (Blu-petrolio)
+_COLOR_BUILDING = (180, 83, 9)     # #B45309 (Ambra scuro)
+_COLOR_EVENT = (109, 40, 217)      # #6D28D9 (Viola indaco)
+_COVERAGE_COLORS = {
+    1: _COLOR_PERSON,
+    2: _COLOR_BUILDING,
+    3: _COLOR_EVENT,
+}
+
+
+def _format_subject(subject: InsuredSubject | None) -> tuple[str, tuple[int, int, int], str] | None:
+    if isinstance(subject, PersonDetails):
+        text = (
+            f"The insured individual is "
+            f"**{subject.first_name} {subject.last_name}**, born in "
+            f"**{subject.birth_place}** on **{subject.birth_date}**"
+        )
+        if subject.tax_code:
+            text += f" (Tax Code: **{subject.tax_code}**)"
+        return ("COVERAGE TYPE 1 — PERSON", _COLOR_PERSON, f"{text}.")
+
+    if isinstance(subject, BuildingDetails):
+        addr = ", ".join(
+            part
+            for part in (
+                subject.address,
+                subject.postal_code,
+                subject.city,
+            )
+            if part
+        )
+        return (
+            "COVERAGE TYPE 2 — BUILDING",
+            _COLOR_BUILDING,
+            f"The insured property is located at **{addr}**.",
+        )
+
+    if isinstance(subject, EventDetails):
+        text = f'The insured event is **"{subject.event_name}"**'
+        if subject.location:
+            text += f", taking place in **{subject.location}**"
+        if subject.event_date:
+            text += f" on **{subject.event_date}**"
+        return ("COVERAGE TYPE 3 — EVENT", _COLOR_EVENT, f"{text}.")
+
+    return None
+
+
+def _extract_unique_subjects(policy: PolicyPdfRequest) -> list[tuple[str, tuple[int, int, int], str]]:
+    cov = policy.coverage
+    raw_subjects: list[InsuredSubject] = []
+    if isinstance(cov, RangeCoverageResponse):
+        if cov.insured_subject is not None:
+            raw_subjects.append(cov.insured_subject)
+    elif isinstance(cov, EsaCoverageResponse):
+        for item in cov.items:
+            if item.insured_subject is not None:
+                raw_subjects.append(item.insured_subject)
+
+    formatted = [_format_subject(s) for s in raw_subjects]
+    return list(dict.fromkeys(item for item in formatted if item is not None))
 
 
 def _find_font(candidates: list[str]) -> str | None:
@@ -167,10 +238,15 @@ class PolicyPDF(FPDF):
     def _register_fonts(self) -> str:
         regular = _find_font(_DEJAVU_REGULAR_PATHS)
         bold = _find_font(_DEJAVU_BOLD_PATHS)
+        italic = _find_font(_DEJAVU_ITALIC_PATHS)
+
         if regular and bold:
             self.add_font("DejaVu", "", regular)
             self.add_font("DejaVu", "B", bold)
+            self.add_font("DejaVu", "I", italic or regular)
+
             return "DejaVu"
+
         return "Helvetica"
 
     @property
@@ -386,6 +462,60 @@ def _draw_policy_description(pdf: PolicyPDF, policy: PolicyPdfRequest) -> None:
         pdf.multi_cell(182, 4.5, para, new_x="LMARGIN", new_y="NEXT")
         pdf.ln(2)
 
+    subjects = _extract_unique_subjects(policy)
+    if subjects:
+        pdf.set_x(14)
+        pdf.set_font(pdf._font_family, "B", 8.5)
+        pdf.set_text_color(*_COLOR_DARK)
+        pdf.cell(0, 5.5, "Insured Subjects:", new_x="LMARGIN", new_y="NEXT")
+        pdf.ln(1)
+
+        for cov_label, accent_color, subj_text in subjects:
+            pdf.set_font(pdf._font_family, "", 8.5)
+            lines = pdf.multi_cell(
+                172,
+                4.5,
+                subj_text,
+                markdown=True,
+                dry_run=True,
+                output="LINES",
+            )
+            box_h = 3.0 + 4.0 + len(lines) * 4.5 + 2.5
+
+            if pdf.get_y() + box_h > pdf.page_break_trigger:
+                pdf.add_page()
+
+            box_y = pdf.get_y()
+            pdf.set_fill_color(*_COLOR_LIGHT_BG)
+            pdf.set_draw_color(*_COLOR_BORDER)
+            pdf.rect(14, box_y, 182, box_h, style="DF")
+
+            # Barra verticale sinistra colorata per tipo di copertura
+            pdf.set_fill_color(*accent_color)
+            pdf.rect(14, box_y, 2.2, box_h, style="F")
+
+            # Riga 1: etichetta tipo copertura (colore dedicato, peso normale)
+            pdf.set_xy(19, box_y + 2.5)
+            pdf.set_font(pdf._font_family, "", 7.5)
+            pdf.set_text_color(*accent_color)
+            pdf.cell(172, 4.0, cov_label, new_x="LMARGIN", new_y="NEXT")
+
+            # Riga 2: testo con soli dati del soggetto in grassetto
+            pdf.set_x(19)
+            pdf.set_font(pdf._font_family, "", 8.5)
+            pdf.set_text_color(*_COLOR_SLATE)
+            pdf.multi_cell(
+                172,
+                4.5,
+                subj_text,
+                markdown=True,
+                new_x="LMARGIN",
+                new_y="NEXT",
+            )
+            pdf.set_y(box_y + box_h + 2.0)
+
+        pdf.ln(1)
+
     # Elenco puntato per le garanzie effettivamente scelte (Person / Building / Event)
     active_types = _get_active_coverage_types(policy)
     if active_types:
@@ -405,7 +535,7 @@ def _draw_policy_description(pdf: PolicyPDF, policy: PolicyPdfRequest) -> None:
 
             pdf.set_x(18)
             pdf.set_font(pdf._font_family, "B", 8.3)
-            pdf.set_text_color(*_COLOR_ACCENT)
+            pdf.set_text_color(*_COVERAGE_COLORS.get(cov_type, _COLOR_ACCENT))
             pdf.cell(24, 4.5, f"{pdf.bullet} {label}:")
 
             pdf.set_font(pdf._font_family, "", 8.3)
