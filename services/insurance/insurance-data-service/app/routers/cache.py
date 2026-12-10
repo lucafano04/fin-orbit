@@ -50,6 +50,8 @@ def get_esa_cache(
     ),
     start_date: date | None = Query(default=None, description="Filter vi_max_at >= start_date (UTC)"),
     end_date: date | None = Query(default=None, description="Filter vi_max_at <= end_date (UTC)"),
+    limit: int | None = Query(default=None, ge=1, description="Maximum number of ESA risk objects to return"),
+    offset: int = Query(default=0, ge=0, description="Number of ESA risk objects to skip"),
     db: Session = Depends(get_db),
 ):
     meta = db.get(EsaCacheMetadata, "esa_risk")
@@ -66,6 +68,10 @@ def get_esa_cache(
     if end_date:
         end_dt = datetime.combine(end_date + timedelta(days=1), datetime.max.time(), tzinfo=timezone.utc)
         stmt = stmt.where(EsaRiskObjectModel.vi_max_at <= end_dt)
+
+    stmt = stmt.order_by(EsaRiskObjectModel.vi_max_at).offset(offset)
+    if limit is not None:
+        stmt = stmt.limit(limit)
 
     rows = db.execute(stmt).mappings().all()
     now = datetime.now(timezone.utc)

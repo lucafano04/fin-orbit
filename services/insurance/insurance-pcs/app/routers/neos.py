@@ -25,6 +25,8 @@ async def esa_risk(
         default_factory=list,
         description="Filter for one or more ESA designations (e.g. ?designations=2008JL3&designations=65803)",
     ),
+    limit: int | None = Query(default=None, ge=1, description="Maximum number of ESA risk objects to return"),
+    offset: int = Query(default=0, ge=0, description="Number of ESA risk objects to skip"),
     force_refresh: bool = Query(default=False, description="Force refresh from upstream, bypassing cache"),
 ):
     request_id = request.headers.get("X-Request-Id", str(uuid4()))
@@ -32,6 +34,8 @@ async def esa_risk(
         request_id=request_id,
         force_refresh=force_refresh,
         designations=designations,
+        limit=limit,
+        offset=offset,
     )
 
 

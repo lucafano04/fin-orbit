@@ -10,10 +10,17 @@ async def get_esa_risk_list(
     designations: list[str] | None = None,
     start_date: date | None = None,
     end_date: date | None = None,
+    limit: int | None = None,
+    offset: int = 0,
 ) -> EsaRiskResponse:
-    print(f"Fetching ESA risk list with request_id={request_id}, force_refresh={force_refresh}, designations={designations}, start_date={start_date}, end_date={end_date}")
+    print(f"Fetching ESA risk list with request_id={request_id}, force_refresh={force_refresh}, designations={designations}, start_date={start_date}, end_date={end_date}, limit={limit}, offset={offset}")
     cached = await data_service_client.get_esa_cache(
-        request_id, designations=designations, start_date=start_date, end_date=end_date
+        request_id,
+        designations=designations,
+        start_date=start_date,
+        end_date=end_date,
+        limit=limit,
+        offset=offset,
     )
 
     if cached and not cached["is_stale"] and not force_refresh:
@@ -48,6 +55,10 @@ async def get_esa_risk_list(
             result_items = [
                 item for item in result_items if item["vi_max_at"] <= end_dt.isoformat()
             ]
+        if offset:
+            result_items = result_items[offset:]
+        if limit is not None:
+            result_items = result_items[:limit]
 
         return EsaRiskResponse(
             source="esa-api",

@@ -71,6 +71,64 @@ def test_esa_cache_miss_then_put_and_get(client):
     assert get_resp.json()["items"][0]["designation"] == "65803"
 
 
+def test_esa_cache_supports_limit_and_offset(client):
+    payload = {
+        "items": [
+            {
+                "designation": "A3",
+                "name": "Asteroid A3",
+                "diameter_m": 1100.0,
+                "diameter_estimated": True,
+                "vi_max_at": "1988-10-30T06:42:12Z",
+                "impact_probability_max": 0.28064212,
+                "palermo_scale_max": 6.79,
+                "torino_scale": 9,
+                "velocity_km_s": 12.68,
+                "years_range": "1984-2077",
+                "impact_probability_cum": 0.7003451,
+                "palermo_scale_cum": 7.69,
+            },
+            {
+                "designation": "A1",
+                "name": "Asteroid A1",
+                "diameter_m": 1100.0,
+                "diameter_estimated": True,
+                "vi_max_at": "1988-10-30T06:42:12Z",
+                "impact_probability_max": 0.28064212,
+                "palermo_scale_max": 6.79,
+                "torino_scale": 9,
+                "velocity_km_s": 12.68,
+                "years_range": "1984-2077",
+                "impact_probability_cum": 0.7003451,
+                "palermo_scale_cum": 7.69,
+            },
+            {
+                "designation": "A2",
+                "name": "Asteroid A2",
+                "diameter_m": 1100.0,
+                "diameter_estimated": True,
+                "vi_max_at": "1988-10-30T06:42:12Z",
+                "impact_probability_max": 0.28064212,
+                "palermo_scale_max": 6.79,
+                "torino_scale": 9,
+                "velocity_km_s": 12.68,
+                "years_range": "1984-2077",
+                "impact_probability_cum": 0.7003451,
+                "palermo_scale_cum": 7.69,
+            },
+        ],
+        "ttl_hours": 24,
+    }
+    put_resp = client.put("/cache/esa-risk", json=payload)
+    assert put_resp.status_code == 200
+
+    get_resp = client.get("/cache/esa-risk?limit=1&offset=1")
+    assert get_resp.status_code == 200
+    body = get_resp.json()
+    assert body["total"] == 1
+    assert [item["designation"] for item in body["items"]] == ["A2"]
+
+
 def test_nasa_cache_upsert_and_get(client):
     resp = client.get("/cache/nasa-feed?start_date=2026-11-24&end_date=2026-11-26")
     assert resp.status_code == 404

@@ -43,6 +43,8 @@ async def get_esa_cache(
     designations: list[str] | None = None,
     start_date: date | None = None,
     end_date: date | None = None,
+    limit: int | None = None,
+    offset: int = 0,
 ) -> dict[str, Any] | None:
     params = {}
     if designations:
@@ -52,6 +54,10 @@ async def get_esa_cache(
         params["start_date"] = start_date.isoformat()
     if end_date:
         params["end_date"] = end_date.isoformat()
+    if limit is not None:
+        params["limit"] = limit
+    if offset:
+        params["offset"] = offset
     async with httpx2.AsyncClient(timeout=settings.http_timeout_seconds) as client:
         try:
             resp = await client.get(

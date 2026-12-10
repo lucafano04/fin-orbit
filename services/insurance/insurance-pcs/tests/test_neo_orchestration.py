@@ -91,6 +91,31 @@ def test_esa_cache_hit(monkeypatch, client):
         designations=[],
         start_date=None,
         end_date=None,
+        limit=None,
+        offset=0,
+    )
+    fetch_esa.assert_not_awaited()
+
+
+def test_esa_limit_and_offset_are_forwarded_to_cache(monkeypatch, client):
+    get_cache = AsyncMock(return_value=esa_cache())
+    fetch_esa = AsyncMock()
+    monkeypatch.setattr("app.services.data_service_client.get_esa_cache", get_cache)
+    monkeypatch.setattr("app.services.neo_adapter_client.fetch_esa_risk_list", fetch_esa)
+
+    response = client.get(
+        "/neos/esa-risk?limit=5&offset=2",
+        headers={"X-Request-Id": "req-esa-pagination"},
+    )
+
+    assert response.status_code == 200
+    get_cache.assert_awaited_once_with(
+        "req-esa-pagination",
+        designations=[],
+        start_date=None,
+        end_date=None,
+        limit=5,
+        offset=2,
     )
     fetch_esa.assert_not_awaited()
 
