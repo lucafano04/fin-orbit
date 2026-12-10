@@ -1,6 +1,8 @@
 """Stateless PDF generator for NEO Impact Insurance policies using fpdf2."""
 from __future__ import annotations
 
+from .helper_function import _compute_megatonnes
+
 import inspect
 from datetime import datetime, time, timezone
 from pathlib import Path
@@ -154,9 +156,9 @@ _COLOR_ACTIVE_FG = (22, 101, 52)   # #166534
 _COLOR_EXPIRY = (180, 83, 9)       # #B45309 (Ambra scuro per evidenziare Valid Until)
 
 # Colori per i 3 tipi di copertura (Person / Building / Event)
-_COLOR_PERSON = _COLOR_ACCENT      # #0E7490 (Blu-petrolio)
-_COLOR_BUILDING = (180, 83, 9)     # #B45309 (Ambra scuro)
-_COLOR_EVENT = (109, 40, 217)      # #6D28D9 (Viola indaco)
+_COLOR_PERSON =   (9, 119, 5)   # #097705  
+_COLOR_BUILDING = (217, 134, 40)  # #d98628
+_COLOR_EVENT =    (109, 40, 217)     
 _COVERAGE_COLORS = {
     1: _COLOR_PERSON,
     2: _COLOR_BUILDING,
@@ -556,11 +558,11 @@ def _build_asteroid_rows(pdf: PolicyPDF, policy: PolicyPdfRequest) -> list[dict[
             obj = item.object
             has_distinct_name = obj.name and obj.name != obj.designation
             asteroid_main = obj.name if has_distinct_name else obj.designation
-            asteroid_sub = f"Designation: {obj.designation}" if has_distinct_name else "ESA NEO"
+            asteroid_sub = f"Designation: {obj.designation} (ESA NEO)" if has_distinct_name else "ESA NEO"
 
             cov_label = _COVERAGE_TYPE_LABELS.get(item.coverage_type, str(item.coverage_type))
             window_main = f"{item.coverage_start_date} {pdf.arrow} {item.coverage_end_date}"
-            window_sub = f"VI Max: {obj.vi_max_at.strftime('%Y-%m-%d %H:%M UTC')}"
+            window_sub = f"Max impact at: {obj.vi_max_at.strftime('%Y-%m-%d %H:%M UTC')}"
 
             rows.append(
                 {
@@ -613,7 +615,7 @@ def _build_asteroid_rows(pdf: PolicyPDF, policy: PolicyPdfRequest) -> list[dict[
                     "asteroid_sub": asteroid_sub,
                     "plan_main": f"ESA {pdf.bullet} {item.insurance_type.upper()}",
                     "plan_sub": f"Coverage: {cov_label}",
-                    "window_main": f"VI Max: {vi_str}",
+                    "window_main": f"Max impact at: {vi_str}",
                     "window_sub": f"Years: {obj.years_range}",
                     "insured": insured_str,
                     "premium": pdf.fmt_eur(item.premium),
