@@ -156,17 +156,81 @@ _COLOR_ACTIVE_FG = (22, 101, 52)   # #166534
 _COLOR_EXPIRY = (180, 83, 9)       # #B45309 (Ambra scuro per evidenziare Valid Until)
 
 # Colori per i 3 tipi di copertura (Person / Building / Event)
-_COLOR_PERSON =   (9, 119, 5)   # #097705  
+_COLOR_PERSON =   (9, 119, 5)     # #097705
 _COLOR_BUILDING = (217, 134, 40)  # #d98628
-_COLOR_EVENT =    (109, 40, 217)     
+_COLOR_EVENT =    (109, 40, 217)
 _COVERAGE_COLORS = {
     1: _COLOR_PERSON,
     2: _COLOR_BUILDING,
     3: _COLOR_EVENT,
 }
 
+SubjectKey = tuple[str, tuple[object, ...]]
+SubjectRegistry = dict[SubjectKey, tuple[str, int]]
 
-def _format_subject(subject: InsuredSubject | None) -> tuple[str, tuple[int, int, int], str] | None:
+
+def _subject_key(subject: InsuredSubject) -> SubjectKey:
+    """Builds a hashable identity tuple for an InsuredSubject without mutating schemas."""
+    if isinstance(subject, PersonDetails):
+        return (
+            "Person",
+            (
+                subject.first_name,
+                subject.last_name,
+                subject.birth_place,
+                subject.birth_date,
+                subject.tax_code,
+            ),
+        )
+    if isinstance(subject, BuildingDetails):
+        return (
+            "Building",
+            (
+                subject.address,
+                subject.city,
+                subject.postal_code,
+            ),
+        )
+    if isinstance(subject, EventDetails):
+        return (
+            "Event",
+            (
+                subject.event_name,
+                subject.location,
+                subject.event_date,
+            ),
+        )
+    raise TypeError(f"Unsupported subject type: {type(subject)!r}")
+
+
+def _get_subject_tag(
+    subject: InsuredSubject | None,
+    registry: SubjectRegistry,
+) -> tuple[str, int] | None:
+    """Returns ('Person', 1), ('Building', 1), ('Event', 1), etc., scoped to one PDF."""
+    if subject is None:
+        return None
+
+    key = _subject_key(subject)
+    if key in registry:
+        return registry[key]
+
+    kind = key[0]
+    next_id = sum(1 for k, _ in registry.values() if k == kind) + 1
+    registry[key] = (kind, next_id)
+    return registry[key]
+
+
+def _format_subject(
+    subject: InsuredSubject | None,
+    registry: SubjectRegistry,
+) -> tuple[str, tuple[int, int, int], str] | None:
+    tag = _get_subject_tag(subject, registry)
+    if tag is None:
+        return None
+
+    _, subject_id = tag
+
     if isinstance(subject, PersonDetails):
         text = (
             f"The insured individual is "
@@ -175,20 +239,18 @@ def _format_subject(subject: InsuredSubject | None) -> tuple[str, tuple[int, int
         )
         if subject.tax_code:
             text += f" (Tax Code: **{subject.tax_code}**)"
-        return ("COVERAGE TYPE 1 — PERSON", _COLOR_PERSON, f"{text}.")
+        return (
+            f"COVERAGE TYPE 1 — PERSON #{subject_id}",
+            _COLOR_PERSON,
+            f"{text}.",
+        )
 
     if isinstance(subject, BuildingDetails):
         addr = ", ".join(
-            part
-            for part in (
-                subject.address,
-                subject.postal_code,
-                subject.city,
-            )
-            if part
+            part for part in (subject.address, subject.postal_code, subject.city) if part
         )
         return (
-            "COVERAGE TYPE 2 — BUILDING",
+            f"COVERAGE TYPE 2 — BUILDING #{subject_id}",
             _COLOR_BUILDING,
             f"The insured property is located at **{addr}**.",
         )
@@ -199,12 +261,19 @@ def _format_subject(subject: InsuredSubject | None) -> tuple[str, tuple[int, int
             text += f", taking place in **{subject.location}**"
         if subject.event_date:
             text += f" on **{subject.event_date}**"
-        return ("COVERAGE TYPE 3 — EVENT", _COLOR_EVENT, f"{text}.")
+        return (
+            f"COVERAGE TYPE 3 — EVENT #{subject_id}",
+            _COLOR_EVENT,
+            f"{text}.",
+        )
 
     return None
 
 
-def _extract_unique_subjects(policy: PolicyPdfRequest) -> list[tuple[str, tuple[int, int, int], str]]:
+def _extract_unique_subjects(
+    policy: PolicyPdfRequest,
+    registry: SubjectRegistry,
+) -> list[tuple[str, tuple[int, int, int], str]]:
     cov = policy.coverage
     raw_subjects: list[InsuredSubject] = []
     if isinstance(cov, RangeCoverageResponse):
@@ -215,7 +284,7 @@ def _extract_unique_subjects(policy: PolicyPdfRequest) -> list[tuple[str, tuple[
             if item.insured_subject is not None:
                 raw_subjects.append(item.insured_subject)
 
-    formatted = [_format_subject(s) for s in raw_subjects]
+    formatted = [_format_subject(s, registry) for s in raw_subjects]
     return list(dict.fromkeys(item for item in formatted if item is not None))
 
 
@@ -425,7 +494,11 @@ def _draw_summary_card(pdf: PolicyPDF, policy: PolicyPdfRequest) -> None:
     pdf.set_y(start_y + card_h + 4)
 
 
-def _draw_policy_description(pdf: PolicyPDF, policy: PolicyPdfRequest) -> None:
+def _draw_policy_description(
+    pdf: PolicyPDF,
+    policy: PolicyPdfRequest,
+    registry: SubjectRegistry,
+) -> None:
     """Paragrafi descrittivi tra Overview e Tabella + elenco puntato delle garanzie attive."""
     _section_title(pdf, "Policy Description & Coverage Summary")
 
@@ -444,7 +517,7 @@ def _draw_policy_description(pdf: PolicyPDF, policy: PolicyPdfRequest) -> None:
         plan_desc = (
             "You have subscribed to an ESA Risk Plan policy, which provides targeted protection "
             "for the specific Near-Earth Objects monitored by the European Space Agency (ESA) "
-            "selected in your schedule, according to their exact (VI Max) or cumulative risk profile."
+            "selected in your schedule, according to their exact Virtual Impactor Maximum (VI Max) or cumulative risk profile."
         )
 
     intro_paragraphs = [
@@ -464,7 +537,7 @@ def _draw_policy_description(pdf: PolicyPDF, policy: PolicyPdfRequest) -> None:
         pdf.multi_cell(182, 4.5, para, new_x="LMARGIN", new_y="NEXT")
         pdf.ln(2)
 
-    subjects = _extract_unique_subjects(policy)
+    subjects = _extract_unique_subjects(policy, registry)
     if subjects:
         pdf.set_x(14)
         pdf.set_font(pdf._font_family, "B", 8.5)
@@ -548,7 +621,11 @@ def _draw_policy_description(pdf: PolicyPDF, policy: PolicyPdfRequest) -> None:
     pdf.ln(2)
 
 
-def _build_asteroid_rows(pdf: PolicyPDF, policy: PolicyPdfRequest) -> list[dict[str, str]]:
+def _build_asteroid_rows(
+    pdf: PolicyPDF,
+    policy: PolicyPdfRequest,
+    registry: SubjectRegistry,
+) -> list[dict[str, str]]:
     """Normalizza gli asteroidi (ESA o Range NASA+ESA) su due righe per evitare tagli."""
     rows: list[dict[str, str]] = []
     cov = policy.coverage
@@ -560,7 +637,12 @@ def _build_asteroid_rows(pdf: PolicyPDF, policy: PolicyPdfRequest) -> list[dict[
             asteroid_main = obj.name if has_distinct_name else obj.designation
             asteroid_sub = f"Designation: {obj.designation} (ESA NEO)" if has_distinct_name else "ESA NEO"
 
-            cov_label = _COVERAGE_TYPE_LABELS.get(item.coverage_type, str(item.coverage_type))
+            tag = _get_subject_tag(item.insured_subject, registry)
+            cov_label = (
+                f"{tag[0]} #{tag[1]}"
+                if tag
+                else _COVERAGE_TYPE_LABELS.get(item.coverage_type, str(item.coverage_type))
+            )
             window_main = f"{item.coverage_start_date} {pdf.arrow} {item.coverage_end_date}"
             window_sub = f"Max impact at: {obj.vi_max_at.strftime('%Y-%m-%d %H:%M UTC')}"
 
@@ -569,7 +651,7 @@ def _build_asteroid_rows(pdf: PolicyPDF, policy: PolicyPdfRequest) -> list[dict[
                     "asteroid_main": asteroid_main,
                     "asteroid_sub": asteroid_sub,
                     "plan_main": f"ESA {pdf.bullet} {item.insurance_type.upper()}",
-                    "plan_sub": f"Coverage: {cov_label}",
+                    "plan_sub": f"Cover: {cov_label}",
                     "window_main": window_main,
                     "window_sub": window_sub,
                     "insured": pdf.fmt_eur(item.coverage_amount),
@@ -578,7 +660,12 @@ def _build_asteroid_rows(pdf: PolicyPDF, policy: PolicyPdfRequest) -> list[dict[
             )
 
     elif isinstance(cov, RangeCoverageResponse):
-        cov_label = _COVERAGE_TYPE_LABELS.get(cov.coverage_type, str(cov.coverage_type))
+        tag = _get_subject_tag(cov.insured_subject, registry)
+        cov_label = (
+            f"{tag[0]} #{tag[1]}"
+            if tag
+            else _COVERAGE_TYPE_LABELS.get(cov.coverage_type, str(cov.coverage_type))
+        )
         insured_str = pdf.fmt_eur(cov.coverage_amount)
 
         for item in cov.nasa_items:
@@ -594,7 +681,7 @@ def _build_asteroid_rows(pdf: PolicyPDF, policy: PolicyPdfRequest) -> list[dict[
                     "asteroid_main": obj.name,
                     "asteroid_sub": "NASA NEO",
                     "plan_main": f"NASA {pdf.bullet} RANGE",
-                    "plan_sub": f"Coverage: {cov_label}",
+                    "plan_sub": f"Cover: {cov_label}",
                     "window_main": approach_str,
                     "window_sub": dist_str,
                     "insured": insured_str,
@@ -614,7 +701,7 @@ def _build_asteroid_rows(pdf: PolicyPDF, policy: PolicyPdfRequest) -> list[dict[
                     "asteroid_main": asteroid_main,
                     "asteroid_sub": asteroid_sub,
                     "plan_main": f"ESA {pdf.bullet} {item.insurance_type.upper()}",
-                    "plan_sub": f"Coverage: {cov_label}",
+                    "plan_sub": f"Cover: {cov_label}",
                     "window_main": f"Max impact at: {vi_str}",
                     "window_sub": f"Years: {obj.years_range}",
                     "insured": insured_str,
@@ -625,9 +712,13 @@ def _build_asteroid_rows(pdf: PolicyPDF, policy: PolicyPdfRequest) -> list[dict[
     return rows
 
 
-def _draw_cost_breakdown_table(pdf: PolicyPDF, policy: PolicyPdfRequest) -> None:
+def _draw_cost_breakdown_table(
+    pdf: PolicyPDF,
+    policy: PolicyPdfRequest,
+    registry: SubjectRegistry,
+) -> None:
     """Disegna la tabella riassuntiva dei costi con righe a doppia linea."""
-    rows = _build_asteroid_rows(pdf, policy)
+    rows = _build_asteroid_rows(pdf, policy, registry)
     _section_title(pdf, f"Covered Objects & Cost Breakdown ({len(rows)} object(s))")
 
     col_widths = [8, 42, 30, 52, 25, 25]
@@ -774,15 +865,17 @@ def generate_policy_pdf(policy: PolicyPdfRequest) -> bytes:
     pdf.alias_nb_pages()
     pdf.add_page()
 
+    registry: SubjectRegistry = {}
+
     # 1. Card riepilogativa (Plan Type e Coverage Type separati, Valid Until colorato)
     _section_title(pdf, "Policy Overview")
     _draw_summary_card(pdf, policy)
 
     # 2. Descrizione della polizza + elenco puntato delle garanzie selezionate
-    _draw_policy_description(pdf, policy)
+    _draw_policy_description(pdf, policy, registry)
 
     # 3. Tabella dettagliata asteroidi + colonna prezzi + totale
-    _draw_cost_breakdown_table(pdf, policy)
+    _draw_cost_breakdown_table(pdf, policy, registry)
 
     # 4. Termini e condizioni puliti e senza a capo spezzati
     _draw_terms_and_conditions(pdf, policy)
