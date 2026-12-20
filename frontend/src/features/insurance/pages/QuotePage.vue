@@ -398,8 +398,8 @@
                   <q-td :props="slotProps">
                     <q-badge
                       class="text-white"
-                      :style="{ backgroundColor: COVERAGE_TYPE_META[slotProps.row.coverageType].hex }"
-                      :label="COVERAGE_TYPE_META[slotProps.row.coverageType].label"
+                      :style="{ backgroundColor: getCoverageMeta(slotProps.row.coverageType).hex }"
+                      :label="getCoverageMeta(slotProps.row.coverageType).label"
                     />
                   </q-td>
                 </template>
@@ -691,4 +691,8 @@ onMounted(() => {
     void calculateQuote()
   }
 })
+
+function getCoverageMeta(type: CoverageType) {
+  return COVERAGE_TYPE_META[type]
+}
 </script>
