@@ -55,6 +55,7 @@ async def get_esa_risk_list(
             result_items = [
                 item for item in result_items if item["vi_max_at"] <= end_dt.isoformat()
             ]
+        total_count = len(result_items)
         if offset:
             result_items = result_items[offset:]
         if limit is not None:
@@ -65,7 +66,7 @@ async def get_esa_risk_list(
             stale=False,
             fetched_at=saved["fetched_at"],
             expires_at=saved["expires_at"],
-            total=len(result_items),
+            total=total_count,
             items=result_items,
         )
     except neo_adapter_client.UpstreamError:

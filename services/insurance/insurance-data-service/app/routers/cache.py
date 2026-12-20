@@ -3,7 +3,7 @@ from uuid import uuid4
 
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import JSONResponse
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
@@ -69,19 +69,20 @@ def get_esa_cache(
         end_dt = datetime.combine(end_date + timedelta(days=1), datetime.max.time(), tzinfo=timezone.utc)
         stmt = stmt.where(EsaRiskObjectModel.vi_max_at <= end_dt)
 
+    total_count = db.scalar(select(func.count()).select_from(stmt.subquery())) or 0
+
     stmt = stmt.order_by(EsaRiskObjectModel.vi_max_at).offset(offset)
     if limit is not None:
         stmt = stmt.limit(limit)
 
     rows = db.execute(stmt).mappings().all()
     now = datetime.now(timezone.utc)
-    print(f"rows={len(rows)}, {rows}")
 
     return EsaCacheResponse(
         fetched_at=_ensure_utc(meta.fetched_at),
         expires_at=_ensure_utc(meta.expires_at),
         is_stale=now >= _ensure_utc(meta.expires_at),
-        total=len(rows),
+        total=total_count,
         items=rows,
     )
 

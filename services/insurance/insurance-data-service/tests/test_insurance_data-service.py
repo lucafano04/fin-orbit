@@ -125,7 +125,7 @@ def test_esa_cache_supports_limit_and_offset(client):
     get_resp = client.get("/cache/esa-risk?limit=1&offset=1")
     assert get_resp.status_code == 200
     body = get_resp.json()
-    assert body["total"] == 1
+    assert body["total"] == 3
     assert [item["designation"] for item in body["items"]] == ["A2"]
 
 

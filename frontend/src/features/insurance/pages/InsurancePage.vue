@@ -10,7 +10,7 @@
           FIN-ORBIT | NEO Impact Insurance
         </q-badge>
         <h1 class="text-h3 text-weight-bold q-mt-none q-mb-md">
-          Protect What Matters from NEO Impacts
+          Protect What Matters from Asteroids Impacts
         </h1>
         <p class="text-subtitle1 text-grey-3 q-mb-lg">
           Choose the <strong>ESA Risk</strong> plan for targeted protection on specific monitored asteroids,
