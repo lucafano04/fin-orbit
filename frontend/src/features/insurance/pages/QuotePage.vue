@@ -1,6 +1,6 @@
 <template>
   <q-page class="q-pa-md">
-    <div class="q-mx-auto" style="max-width: 1120px">
+    <div class="q-mx-auto" style="max-width: 95vw">
       <div class="row items-center justify-between q-mb-md">
         <div>
           <h1 class="text-h4 text-weight-bold q-my-none">Configure Quote</h1>
@@ -191,7 +191,7 @@
           <!-- Caso B: ESA -->
           <div v-else class="q-gutter-md">
             <div class="row q-col-gutter-md">
-              <div class="col-12 col-lg-7">
+              <div class="col-12 col-lg-8">
                 <q-banner v-if="esaError" rounded class="bg-red-1 text-red-9 q-mb-sm">
                   <template #avatar><q-icon name="error" color="negative" /></template>
                   {{ esaError }}
@@ -225,6 +225,19 @@
                     <q-td :props="slotProps">{{ slotProps.row.vi_max_at.slice(0, 10) }}</q-td>
                   </template>
 
+                  <template #body-cell-diameter_m="slotProps">
+                    <q-td :props="slotProps">
+                      {{ slotProps.row.diameter_m !== null ? `${Math.round(slotProps.row.diameter_m).toLocaleString('en-US')} m` : '—' }}
+                    </q-td>
+                  </template>
+
+                  <template #body-cell-impact_probability_max="slotProps">
+                    <q-td :props="slotProps">
+                      <span>{{ formatOdds(slotProps.row.impact_probability_max) }}</span>
+                      <q-tooltip>Exact: {{ slotProps.row.impact_probability_max.toExponential(2) }}</q-tooltip>
+                    </q-td>
+                  </template>
+
                   <template #body-cell-actions="slotProps">
                     <q-td :props="slotProps" class="text-right">
                       <template v-if="store.getEsaItem(slotProps.row.designation)">
@@ -254,7 +267,7 @@
                 </q-table>
               </div>
 
-              <div class="col-12 col-lg-5">
+              <div class="col-12 col-lg-4">
                 <q-card flat bordered>
                   <q-card-section class="row items-center justify-between">
                     <div class="text-subtitle1 text-weight-bold">
@@ -451,8 +464,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { useQuasar, type QForm, type QTableColumn } from 'quasar'
 import { ApiError } from '@/boot/api'
 import { useSession } from '@/composables/useSession'
@@ -479,6 +492,7 @@ interface CheckoutRow {
 }
 
 const $q = useQuasar()
+const route = useRoute()
 const router = useRouter()
 const { isLoggedIn } = useSession()
 const store = useQuoteStore()
@@ -499,9 +513,11 @@ const isDownloadingPdf = ref(false)
 
 const esaColumns: QTableColumn<EsaRiskObject>[] = [
   { name: 'name', label: 'Asteroid', field: (r) => r.name || r.designation, align: 'left', sortable: true },
-  { name: 'vi_max_at', label: 'VI Max', field: 'vi_max_at', align: 'left', sortable: true },
-  { name: 'years_range', label: 'Range', field: 'years_range', align: 'left' },
-  { name: 'actions', label: 'Actions', field: 'designation', align: 'right' },
+  { name: 'vi_max_at', label: 'Impact Date', field: 'vi_max_at', align: 'left', sortable: true },
+  { name: 'years_range', label: 'Year Range', field: 'years_range', align: 'left' },
+  { name: 'diameter_m', label: 'Diameter', field: (r) => r.diameter_m ?? -1, align: 'right', sortable: true },
+  { name: 'impact_probability_max', label: 'Probability', field: 'impact_probability_max', align: 'right', sortable: true },
+  { name: 'actions', label: '', field: 'designation', align: 'right' },
 ]
 
 const checkoutColumns: QTableColumn<CheckoutRow>[] = [
@@ -566,6 +582,27 @@ function formatEur(amount: number): string {
   return `€ ${amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 }
 
+function formatOdds(prob: number | null | undefined): string {
+  if (prob === null || prob === undefined || !Number.isFinite(prob)) return '—'
+  if (prob <= 0) return 'Negligible'
+  const oneIn = Math.round(1 / prob)
+  if (oneIn <= 1) return '> 50%'
+  return `~1 in ${oneIn.toLocaleString('en-US')}`
+}
+
+function applyRouteQuery(): void {
+  const planParam = route.query.plan
+  if (planParam === 'esa' || planParam === 'range') {
+    store.setPolicyType(planParam)
+    store.setStep(2)
+  }
+  const designationParam = route.query.designation
+  if (typeof designationParam === 'string' && designationParam.trim()) {
+    const match = esaRows.value.find((r) => r.designation === designationParam.trim())
+    if (match) openEsaDialog(match)
+  }
+}
+
 function onRangeCoverageTypeChange(next: CoverageType): void {
   store.state.rangeDraft.coverage_type = next
   store.state.rangeDraft.insured_subject = createEmptySubject(next)
@@ -583,6 +620,11 @@ async function loadEsaCatalog(): Promise<void> {
   try {
     const resp = await getEsaRisk()
     esaRows.value = resp.items
+    const designationParam = route.query.designation
+    if (typeof designationParam === 'string' && designationParam.trim()) {
+      const match = esaRows.value.find((r) => r.designation === designationParam.trim())
+      if (match) openEsaDialog(match)
+    }
   } catch (err) {
     esaError.value = err instanceof ApiError ? err.message : 'Unable to load ESA asteroids list.'
   } finally {
@@ -685,7 +727,15 @@ async function finishAndGoHome(): Promise<void> {
   await router.push('/insurance')
 }
 
+watch(
+  () => [route.query.plan, route.query.designation],
+  () => {
+    applyRouteQuery()
+  },
+)
+
 onMounted(() => {
+  applyRouteQuery()
   void loadEsaCatalog()
   if (store.state.step === 3 && !store.state.quoteResponse && !store.state.policyResponse) {
     void calculateQuote()
