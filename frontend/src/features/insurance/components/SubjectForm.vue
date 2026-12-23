@@ -1,7 +1,7 @@
 <template>
   <div class="q-gutter-md">
-    <div class="row items-center q-gutter-sm">
-      <q-badge :style="{ backgroundColor: meta.hex }" class="text-white q-pa-xs">
+    <div class="row items-center q-gutter-sm">  
+      <q-badge :class="['coverage-badge q-pa-xs', `coverage-badge--${coverageType}`]">
         <q-icon :name="meta.icon" size="14px" class="q-mr-xs" />
         {{ meta.label }}
       </q-badge>

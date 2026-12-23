@@ -54,7 +54,7 @@
               >
                 <q-card-section class="q-gutter-sm">
                   <div class="row items-center justify-between">
-                    <q-badge color="secondary" label="RANGE COVERAGE PLAN" />
+                    <q-badge color="cyan-10" label="RANGE COVERAGE PLAN" />
                     <q-icon
                       :name="store.state.policyType === 'range' ? 'radio_button_checked' : 'radio_button_unchecked'"
                       color="primary"
@@ -191,7 +191,7 @@
           <!-- Caso B: ESA -->
           <div v-else class="q-gutter-md">
             <div class="row q-col-gutter-md">
-              <div class="col-12 col-lg-8">
+              <div class="col-12 col-lg-7">
                 <q-banner v-if="esaError" rounded class="bg-red-1 text-red-9 q-mb-sm">
                   <template #avatar><q-icon name="error" color="negative" /></template>
                   {{ esaError }}
@@ -233,15 +233,24 @@
 
                   <template #body-cell-impact_probability_max="slotProps">
                     <q-td :props="slotProps">
-                      <span>{{ formatOdds(slotProps.row.impact_probability_max) }}</span>
-                      <q-tooltip>Exact: {{ slotProps.row.impact_probability_max.toExponential(2) }}</q-tooltip>
+                      <div class="column items-end q-gutter-y-xs">
+                        <span>{{ formatOdds(slotProps.row.impact_probability_max) }}</span>
+                        <q-badge
+                          :class="['risk-badge', `risk-badge--${riskBadge(slotProps.row).color}`]"
+                          :label="riskBadge(slotProps.row).label"
+                        />
+                      </div>
+                      <q-tooltip>
+                        Exact: {{ slotProps.row.impact_probability_max.toExponential(2) }}
+                        <span v-if="slotProps.row.torino_scale !== null"> • Torino: {{ slotProps.row.torino_scale }}</span>
+                      </q-tooltip>
                     </q-td>
                   </template>
 
                   <template #body-cell-actions="slotProps">
                     <q-td :props="slotProps" class="text-right">
                       <template v-if="store.getEsaItem(slotProps.row.designation)">
-                        <q-badge color="positive" label="Added" class="q-mr-sm" />
+                        <q-badge label="Added" class="q-mr-sm risk-badge risk-badge--positive" />
                         <q-btn
                           flat
                           dense
@@ -267,7 +276,7 @@
                 </q-table>
               </div>
 
-              <div class="col-12 col-lg-4">
+              <div class="col-12 col-lg-5">
                 <q-card flat bordered>
                   <q-card-section class="row items-center justify-between">
                     <div class="text-subtitle1 text-weight-bold">
@@ -287,8 +296,7 @@
                           {{ item.asteroid.name || item.asteroid.designation }}
                           <q-badge color="primary" outline class="q-ml-xs" :label="item.insurance_type.toUpperCase()" />
                           <q-badge
-                            class="q-ml-xs text-white"
-                            :style="{ backgroundColor: COVERAGE_TYPE_META[item.coverage_type].hex }"
+                            :class="['q-ml-xs coverage-badge', `coverage-badge--${item.coverage_type}`]"
                             :label="COVERAGE_TYPE_META[item.coverage_type].label"
                           />
                         </q-item-label>
@@ -410,8 +418,7 @@
                 <template #body-cell-coverage="slotProps">
                   <q-td :props="slotProps">
                     <q-badge
-                      class="text-white"
-                      :style="{ backgroundColor: getCoverageMeta(slotProps.row.coverageType).hex }"
+                      :class="['coverage-badge', `coverage-badge--${slotProps.row.coverageType}`]"
                       :label="getCoverageMeta(slotProps.row.coverageType).label"
                     />
                   </q-td>
@@ -513,10 +520,10 @@ const isDownloadingPdf = ref(false)
 
 const esaColumns: QTableColumn<EsaRiskObject>[] = [
   { name: 'name', label: 'Asteroid', field: (r) => r.name || r.designation, align: 'left', sortable: true },
-  { name: 'vi_max_at', label: 'Impact Date', field: 'vi_max_at', align: 'left', sortable: true },
+  { name: 'vi_max_at', label: 'Probable Impact Date', field: 'vi_max_at', align: 'left', sortable: true },
   { name: 'years_range', label: 'Year Range', field: 'years_range', align: 'left' },
   { name: 'diameter_m', label: 'Diameter', field: (r) => r.diameter_m ?? -1, align: 'right', sortable: true },
-  { name: 'impact_probability_max', label: 'Probability', field: 'impact_probability_max', align: 'right', sortable: true },
+  { name: 'impact_probability_max', label: 'Impact Probability', field: 'impact_probability_max', align: 'right', sortable: true },
   { name: 'actions', label: '', field: 'designation', align: 'right' },
 ]
 
@@ -565,6 +572,13 @@ const checkoutRows = computed<CheckoutRow[]>(() => {
   }))
   return [...nasaRows, ...esaRowsOut]
 })
+
+function riskBadge(row: EsaRiskObject): { color: string; label: string } {
+  const torino = row.torino_scale ?? 0
+  if (torino >= 2 || row.impact_probability_max >= 0.0001) return { color: 'negative', label: 'High' }
+  if (torino === 1 || row.impact_probability_max >= 0.00000025) return { color: 'warning', label: 'Elevated' }
+  return { color: 'positive', label: 'Monitored' }
+}
 
 function cardStyle(active: boolean): Record<string, string> {
   return active
@@ -746,3 +760,26 @@ function getCoverageMeta(type: CoverageType) {
   return COVERAGE_TYPE_META[type]
 }
 </script>
+
+<style scoped>
+.risk-cell {
+  border-left: 4px solid transparent;
+}
+
+.risk-cell--negative {
+  border-left-color: var(--q-negative);
+}
+
+.risk-cell--warning {
+  border-left-color: var(--q-warning);
+}
+
+/* Evidenzia leggermente tutta la riga per High ed Elevated */
+.q-table tbody tr:has(.risk-cell--negative) {
+  background-color: rgba(193, 0, 21, 0.08);
+}
+
+.q-table tbody tr:has(.risk-cell--warning) {
+  background-color: rgba(242, 192, 55, 0.11);
+}
+</style>

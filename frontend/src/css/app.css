@@ -1,1 +1,65 @@
 /* app global css */
+.risk-badge {
+  font-weight: 600;
+  padding: 4px 8px;
+}
+
+/* Tema chiaro: sfondo soft, testo scuro ad alto contrasto */
+.risk-badge--negative {
+  background-color: #fee2e2;
+  color: #991b1b;
+}
+.risk-badge--warning {
+  background-color: #fef3c7;
+  color: #92400e;
+}
+.risk-badge--positive {
+  background-color: #dcfce7;
+  color: #166534;
+}
+
+/* Tema scuro: tinta morbida, testo chiaro */
+body.body--dark .risk-badge--negative {
+  background-color: rgba(239, 68, 68, 0.18);
+  color: #fca5a5;
+}
+body.body--dark .risk-badge--warning {
+  background-color: rgba(245, 158, 11, 0.18);
+  color: #fde68a;
+}
+body.body--dark .risk-badge--positive {
+  background-color: rgba(34, 197, 94, 0.18);
+  color: #86efac;
+}
+.coverage-badge {
+  font-weight: 600;
+  padding: 4px 8px;
+}
+
+/* Tema chiaro */
+.coverage-badge--1 {
+  background-color: #dcfce7;
+  color: #166534;
+}
+.coverage-badge--2 {
+  background-color: #ffedd5;
+  color: #9a3412;
+}
+.coverage-badge--3 {
+  background-color: #ede9fe;
+  color: #5b21b6;
+}
+
+/* Tema scuro */
+body.body--dark .coverage-badge--1 {
+  background-color: rgba(34, 197, 94, 0.18);
+  color: #86efac;
+}
+body.body--dark .coverage-badge--2 {
+  background-color: rgba(249, 115, 22, 0.18);
+  color: #fdba74;
+}
+body.body--dark .coverage-badge--3 {
+  background-color: rgba(139, 92, 246, 0.18);
+  color: #c4b5fd;
+}

@@ -7,7 +7,7 @@
     >
       <div class="hero-inner">
         <div class="hero-card q-pa-lg text-left">
-          <q-badge color="cyan-8" text-color="white" class="q-mb-md q-px-sm q-py-xs">
+          <q-badge color="cyan-10" text-color="white" class="q-mb-md q-px-sm q-py-xs">
             FIN-ORBIT | NEO Impact Insurance
           </q-badge>
 
@@ -23,7 +23,7 @@
             class="text-subtitle1 q-mb-lg"
             :class="isDark ? 'text-grey-3' : 'text-grey-9'"
           >
-            Parametric planetary protection powered by live orbital telemetry. Insure people, buildings, or events in
+            Insure people, buildings, or events in
             minutes with an instant official PDF certificate.
           </p>
 
@@ -168,7 +168,7 @@
             >
               <q-card-section class="q-gutter-md">
                 <div class="row items-center justify-between">
-                  <q-badge color="secondary" label="RANGE COVERAGE PLAN" />
+                  <q-badge color="cyan-10" label="RANGE COVERAGE PLAN" />
                   <q-badge color="primary" label="Recommended" />
                 </div>
                 <div>
@@ -288,7 +288,10 @@
 
           <template #body-cell-risk="slotProps">
             <q-td :props="slotProps">
-              <q-badge :color="riskBadge(slotProps.row).color" :label="riskBadge(slotProps.row).label" />
+              <q-badge
+                :class="['risk-badge', `risk-badge--${riskBadge(slotProps.row).color}`]"
+                :label="riskBadge(slotProps.row).label"
+              />
             </q-td>
           </template>
 
@@ -311,10 +314,14 @@
       <PartnerCarousel />
 
       <!-- 8. FAQ Section -->
+      <!-- 8. FAQ Section -->
       <section>
         <div class="text-center q-mb-md">
           <h2 class="text-h4 text-weight-bold q-my-none">Frequently Asked Questions</h2>
-          <div class="text-subtitle1 text-grey q-mt-xs">
+          <div
+            class="text-subtitle1 q-mt-xs"
+            :class="isDark ? 'text-grey-4' : 'text-grey-8'"
+          >
             Everything you need to know about coverage, claims, and policy terms.
           </div>
         </div>
@@ -324,10 +331,14 @@
             v-for="faq in faqs"
             :key="faq.question"
             :label="faq.question"
-            header-class="text-weight-medium"
+            header-class="text-subtitle1 text-weight-medium"
           >
-            <q-card>
-              <q-card-section class="text-body2 text-grey">
+            <q-card :class="isDark ? 'bg-grey-10' : 'bg-grey-1'">
+              <q-card-section
+                class="text-body1 q-pa-md"
+                style="line-height: 1.6; white-space: pre-line"
+                :class="isDark ? 'text-grey-2' : 'text-grey-9'"
+              >
                 {{ faq.answer }}
               </q-card-section>
             </q-card>
@@ -340,18 +351,17 @@
         <q-separator class="q-mb-lg" />
         <div class="row q-col-gutter-md items-center justify-between">
           <div class="col-12 col-md-6">
-            <div class="text-subtitle1 text-weight-bold">Fin-Orbit Planetary Defense Insurance</div>
+            <div class="text-subtitle1 text-weight-bold">Fin-Orbit Asteroids Insurance</div>
             <div class="text-caption text-grey">
-              Authorized by the Orbital Underwriting Authority — Reg. No. FO-NEO-2026
+              Authorized by the Bureau of International and Global Orbital Laws — Reg. No. F1N-02817
             </div>
             <div class="text-caption text-grey q-mt-xs">
-              Parametric &amp; orbital risk data sourced from ESA NEOCC and NASA CNEOS.
+              All data are real; the policy algorithms is privately owned and proprietary.<br /> All rights reserved © 2027 Fin-Orbit, Inc.
             </div>
           </div>
 
           <div class="col-12 col-md-6 row justify-md-end q-gutter-sm">
             <q-btn flat dense no-caps color="primary" label="Get a Quote" to="/insurance/quote" />
-            <q-btn flat dense no-caps color="primary" label="ESA Risk List" href="#esa-risk-list" />
             <q-btn flat dense no-caps color="primary" label="My Policies" to="/insurance/policies" />
           </div>
         </div>
@@ -378,7 +388,6 @@ const previewRows = ref<EsaRiskObject[]>([])
 
 const trustSignals = [
   'Instant PDF Certificate',
-  'No Medical Exam Required',
   'Official ESA & NASA Data',
 ]
 
@@ -410,7 +419,7 @@ const esaPlanFeatures = [
   'Select specific ESA-monitored asteroids',
   'Custom coverage type (Person, Building, Event) per asteroid',
   'Independent insured sum & subject per object',
-  'Choose between EXACT (VI Max) or CUM (cumulative) risk',
+  'Choose between protection against EXACT (Impact date) or CUM (Years Range) risk',
 ]
 
 const rangePlanFeatures = [
@@ -448,22 +457,52 @@ const faqs = [
   {
     question: 'How is an asteroid impact verified for a claim?',
     answer:
-      'All impact events are independently verified against official ESA NEOCC and NASA CNEOS telemetry records, along with supporting claim documentation (such as damage assessments, medical reports, or event cancellation notices) matching the covered window and object.',
+      'All impact events are independently verified against official ESA and NASA telemetry records, along with supporting claim documentation (such as damage assessments, medical reports, or event cancellation notices) matching the covered window and object. More details are provided in the policy terms and conditions.',
   },
   {
     question: 'When does my coverage start and end?',
     answer:
-      'Your coverage window is determined by your selected plan—either the chosen date range (Range Plan) or the active impact window per asteroid (EXACT VI Max or CUM years range in the ESA Plan). Protection is secured by a single lump-sum premium paid at issuance.',
+      'Your coverage window is determined by your selected plan: either the chosen date range (Range Plan) or the active impact window per asteroid (ESA Plan). Protection is secured by a single lump-sum premium paid at issuance.',
   },
   {
     question: 'What is the difference between ESA Risk and Range Coverage?',
     answer:
       'ESA Risk lets you hand-pick individual ESA-monitored asteroids with custom coverage types, subjects, and limits per object. Range Coverage protects against all NASA close approaches and ESA risk events falling within a unified date interval of up to 7 days.',
   },
+    {
+    question: 'Is there any discount for particualar subjects or regions?',
+    answer:
+      'Yes. At the moment, we offer a 90% discount on the premium for subjects located in Ukraine, as part of our support for the Ukrainian people during the ongoing conflict against Russian aggression. To obtain this discount, please send us an email with the following subject line: "Request for Ukrainian Subject Discount". Our team will answer your request as soon as possible.\n\n We stand and always will stand with the Ukrainian people in their fight for freedom and sovereignty. 🇮🇹❤️🇺🇦',
+  },
+  {
+    question: "Is the final premium yearly or one-time?",
+    answer:
+      'The premium is a one-time lump-sum payment for the entire coverage window. There are no recurring payments or renewals. Each policy is valid for the specified period or until the covered asteroid impact event occurs, whichever comes first.',
+  },
   {
     question: 'Can I insure multiple subjects under a single policy?',
     answer:
       'Yes. With the ESA Risk Plan, each asteroid item in your quote can protect a different Person, Building, or Event with its own insured limit. The Range Coverage Plan applies a single unified subject and limit across the entire window.',
+  },
+  {
+    question: "Is there any regional restriction on coverage?",
+    answer:
+      "Yes. We apply regional restrictions based on international sanctions emitted by the United Nations and the European Union. Coverage is not available for subjects located in sanctioned countries or territories. In particular, we do not provide coverage for subjects located in the Russian Federation or connected to Russian entities if subject to UN or EU sanctions."
+  },
+  {
+    question: 'How do I know if my policy is active?',
+    answer:
+      'Your policy is active from the moment of issuance until the end of the coverage window or until the covered asteroid impact event occurs, whichever comes first.',
+  },
+  {
+    question: 'What happens if an asteroid impact occurs during my coverage period?',
+    answer:
+      'If an asteroid impact occurs during your coverage period, you can file a claim. Our claims process is designed to be quick and efficient, ensuring that you receive the compensation you deserve as soon as possible.',
+  },
+  {
+    question: 'Can I cancel my policy after purchase?',
+    answer:
+      'Policies are non-refundable and cannot be canceled after issuance. Please review your coverage details carefully before finalizing your purchase.',
   },
   {
     question: 'Are there any special exclusions I should know about?',
@@ -475,7 +514,7 @@ const faqs = [
 const columns: QTableColumn<EsaRiskObject>[] = [
   { name: 'name', label: 'Name / Designation', field: (r) => r.name || r.designation, align: 'left' },
   { name: 'vi_max_at', label: 'Probable Impact Date', field: 'vi_max_at', align: 'left' },
-  { name: 'years_range', label: 'Horizon', field: 'years_range', align: 'left' },
+  { name: 'years_range', label: 'Year Range', field: 'years_range', align: 'left' },
   { name: 'impact_probability_max', label: 'Impact Probability', field: 'impact_probability_max', align: 'right' },
   { name: 'risk', label: 'Status / Risk', field: (r) => r.torino_scale ?? 0, align: 'center' },
   { name: 'action', label: '', field: 'designation', align: 'right' },
@@ -528,8 +567,8 @@ function scrollToSection(id: string): void {
 
 function riskBadge(row: EsaRiskObject): { color: string; label: string } {
   const torino = row.torino_scale ?? 0
-  if (torino >= 2 || row.impact_probability_max >= 0.01) return { color: 'negative', label: 'High' }
-  if (torino === 1 || row.impact_probability_max >= 0.0001) return { color: 'warning', label: 'Elevated' }
+  if (torino >= 2 || row.impact_probability_max >= 0.0001) return { color: 'negative', label: 'High' }
+  if (torino === 1 || row.impact_probability_max >= 0.00000025) return { color: 'warning', label: 'Elevated' }
   return { color: 'positive', label: 'Monitored' }
 }
 

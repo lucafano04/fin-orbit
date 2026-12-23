@@ -25,7 +25,7 @@
                 color="grey-2"
                 text-color="dark"
                 :options="[
-                  { label: 'EXACT (VI Max)', value: 'exact' },
+                  { label: 'EXACT (Impact date)', value: 'exact' },
                   { label: 'CUM (Years Range)', value: 'cum' },
                 ]"
               />
