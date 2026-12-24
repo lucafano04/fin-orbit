@@ -627,13 +627,13 @@ onMounted(() => {
 .hero-section--light {
   background-image:
     linear-gradient(90deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0) 55%),
-    url('/images/hero-insurance-day.jpeg');
+    url('/images/hero-insurance-day.webp');
 }
 
 .hero-section--dark {
   background-image:
     linear-gradient(90deg, rgba(2, 6, 23, 0.4) 0%, rgba(2, 6, 23, 0.1) 60%),
-    url('/images/hero-insurance-night.jpeg');
+    url('/images/hero-insurance-night.webp');
 }
 
 
