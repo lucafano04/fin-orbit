@@ -63,7 +63,7 @@ function isAsteroidArea(area: (typeof areas)[number]): boolean {
 .home-area-btn--light {
   border: 1px solid rgba(15, 23, 42, 0.14);
   background-image:
-    linear-gradient(rgba(255, 255, 255, 0.70), rgba(255, 255, 255, 0.70)),
+    linear-gradient(rgba(255, 255, 255, 0.70), rgba(255, 255, 255, 0.90)),
     url('/images/home-asteroid-day.webp');
 }
 
@@ -84,7 +84,7 @@ function isAsteroidArea(area: (typeof areas)[number]): boolean {
 .home-area-btn--dark:hover {
   border-color: rgba(148, 163, 184, 0.50);
   background-image:
-    linear-gradient(rgba(2, 6, 23, 0.55), rgba(2, 6, 23, 0.55)),
+    linear-gradient(rgba(2, 6, 23, 0.55), rgba(2, 6, 23, 0.70)),
     url('/images/home-asteroid-night.webp');
 }
 
