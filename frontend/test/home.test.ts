@@ -11,7 +11,7 @@ describe('home page', () => {
   })
 
   it('offers Asteroids and Investments, each leading to a page of its own area', () => {
-    expect(areas.map((area) => area.label)).toEqual(['Asteroids', 'Investments'])
+    expect(areas.map((area) => area.label)).toEqual(['Asteroids Insurance', 'Investments'])
     const [asteroids, investments] = areas
     expect(paths(insurance)).toContain(asteroids?.to)
     expect(paths(signals)).toContain(investments?.to)
