@@ -110,7 +110,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        service: [esa-neo-adapter, insurance-pcs, nasa-neo-adapter]
+        service: [esa-neo-adapter, insurance-pcs, nasa-neo-adapter, insurance-data-service, policy-pdf-service, premium-service]
     defaults:
       run:
         working-directory: services/insurance/${{ matrix.service }}
