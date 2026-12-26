@@ -110,7 +110,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        service: [esa-neo-adapter, insurance-pcs, nasa-neo-adapter]
+        service: [esa-neo-adapter, insurance-pcs, nasa-neo-adapter, insurance-data-service, policy-pdf-service, premium-service]
     defaults:
       run:
         working-directory: services/insurance/${{ matrix.service }}
@@ -121,7 +121,7 @@ jobs:
           python-version: "3.14"
           cache: pip
           cache-dependency-path: services/insurance/${{ matrix.service }}/requirements.txt
-      - run: pip install -r requirements.txt pytest
+      - run: pip install -r requirements.txt pytest httpx2
       - run: python -m pytest -q tests
 
   # auth-service (Python): reading the keys Telegram signs the sign-in tokens with

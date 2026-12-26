@@ -1,0 +1,2014 @@
+{
+    "openapi": "3.1.0",
+    "info": {
+        "title": "Insurance Process-Centric Service",
+        "version": "0.1.0"
+    },
+    "paths": {
+        "/neos/esa-risk": {
+            "get": {
+                "tags": [
+                    "NEOs"
+                ],
+                "summary": "Esa Risk",
+                "operationId": "esa_risk_neos_esa_risk_get",
+                "parameters": [
+                    {
+                        "name": "designations",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            },
+                            "description": "Filter for one or more ESA designations (e.g. ?designations=2008JL3&designations=65803)",
+                            "title": "Designations"
+                        },
+                        "description": "Filter for one or more ESA designations (e.g. ?designations=2008JL3&designations=65803)"
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "anyOf": [
+                                {
+                                    "type": "integer",
+                                    "minimum": 1
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ],
+                            "description": "Maximum number of ESA risk objects to return",
+                            "title": "Limit"
+                        },
+                        "description": "Maximum number of ESA risk objects to return"
+                    },
+                    {
+                        "name": "offset",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "description": "Number of ESA risk objects to skip",
+                            "default": 0,
+                            "title": "Offset"
+                        },
+                        "description": "Number of ESA risk objects to skip"
+                    },
+                    {
+                        "name": "force_refresh",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "boolean",
+                            "description": "Force refresh from upstream, bypassing cache",
+                            "default": false,
+                            "title": "Force Refresh"
+                        },
+                        "description": "Force refresh from upstream, bypassing cache"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/EsaRiskResponse"
+                                }
+                            }
+                        }
+                    },
+                    "502": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Bad Gateway"
+                    },
+                    "422": {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HTTPValidationError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/neos/nasa-close-approaches": {
+            "get": {
+                "tags": [
+                    "NEOs"
+                ],
+                "summary": "Nasa Close Approaches",
+                "operationId": "nasa_close_approaches_neos_nasa_close_approaches_get",
+                "parameters": [
+                    {
+                        "name": "start_date",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "date",
+                            "description": "Start date (YYYY-MM-DD)",
+                            "title": "Start Date"
+                        },
+                        "description": "Start date (YYYY-MM-DD)"
+                    },
+                    {
+                        "name": "end_date",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "anyOf": [
+                                {
+                                    "type": "string",
+                                    "format": "date"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ],
+                            "description": "End date (YYYY-MM-DD), defaults to start_date",
+                            "title": "End Date"
+                        },
+                        "description": "End date (YYYY-MM-DD), defaults to start_date"
+                    },
+                    {
+                        "name": "force_refresh",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "boolean",
+                            "description": "Force refresh from upstream, bypassing cache",
+                            "default": false,
+                            "title": "Force Refresh"
+                        },
+                        "description": "Force refresh from upstream, bypassing cache"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/NasaCloseApproachesResponse"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Too Many Requests"
+                    },
+                    "502": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Bad Gateway"
+                    },
+                    "422": {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HTTPValidationError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/quotes/esa": {
+            "post": {
+                "tags": [
+                    "Quotes"
+                ],
+                "summary": "Quote Esa",
+                "operationId": "quote_esa_quotes_esa_post",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/EsaQuoteRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/QuoteResponse"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid policy parameters",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Missing or invalid Bearer token"
+                    },
+                    "422": {
+                        "description": "Premium service validation error"
+                    },
+                    "404": {
+                        "description": "Asteroid not found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "502": {
+                        "description": "Upstream service error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "auth-service unavailable"
+                    }
+                },
+                "security": [
+                    {
+                        "HTTPBearer": []
+                    }
+                ]
+            }
+        },
+        "/quotes/range": {
+            "post": {
+                "tags": [
+                    "Quotes"
+                ],
+                "summary": "Quote Range",
+                "operationId": "quote_range_quotes_range_post",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/RangeQuoteRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/QuoteResponse"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid policy parameters",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Missing or invalid Bearer token"
+                    },
+                    "422": {
+                        "description": "Premium service validation error"
+                    },
+                    "404": {
+                        "description": "Asteroid not found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "502": {
+                        "description": "Upstream service error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "auth-service unavailable"
+                    }
+                },
+                "security": [
+                    {
+                        "HTTPBearer": []
+                    }
+                ]
+            }
+        },
+        "/quotes/{quote_id}": {
+            "get": {
+                "tags": [
+                    "Quotes"
+                ],
+                "summary": "Get Quote",
+                "operationId": "get_quote_quotes__quote_id__get",
+                "security": [
+                    {
+                        "HTTPBearer": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "quote_id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "title": "Quote Id"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/QuoteResponse"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid policy parameters",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Missing or invalid Bearer token"
+                    },
+                    "422": {
+                        "description": "Premium service validation error"
+                    },
+                    "404": {
+                        "description": "Quote not found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "502": {
+                        "description": "Upstream service error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "auth-service unavailable"
+                    }
+                }
+            }
+        },
+        "/quotes": {
+            "get": {
+                "tags": [
+                    "Quotes"
+                ],
+                "summary": "List Quotes",
+                "operationId": "list_quotes_quotes_get",
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "items": {
+                                        "$ref": "#/components/schemas/QuoteResponse"
+                                    },
+                                    "type": "array",
+                                    "title": "Response List Quotes Quotes Get"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid policy parameters",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Missing or invalid Bearer token"
+                    },
+                    "422": {
+                        "description": "Premium service validation error"
+                    },
+                    "404": {
+                        "description": "Asteroid not found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "502": {
+                        "description": "Upstream service error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "auth-service unavailable"
+                    }
+                },
+                "security": [
+                    {
+                        "HTTPBearer": []
+                    }
+                ]
+            }
+        },
+        "/policies": {
+            "get": {
+                "tags": [
+                    "Policies"
+                ],
+                "summary": "List Policies",
+                "operationId": "list_policies_policies_get",
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "items": {
+                                        "$ref": "#/components/schemas/PolicyResponse"
+                                    },
+                                    "type": "array",
+                                    "title": "Response List Policies Policies Get"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid or expired quote",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Missing or invalid Bearer token"
+                    },
+                    "404": {
+                        "description": "Quote or policy not found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Quote already converted or rejected",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Data service validation error"
+                    },
+                    "502": {
+                        "description": "Data service error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "auth-service unavailable"
+                    }
+                },
+                "security": [
+                    {
+                        "HTTPBearer": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Policies"
+                ],
+                "summary": "Create Policy",
+                "operationId": "create_policy_policies_post",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PolicyRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PolicyResponse"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid or expired quote",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Missing or invalid Bearer token"
+                    },
+                    "404": {
+                        "description": "Quote or policy not found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Quote already converted or rejected",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Data service validation error"
+                    },
+                    "502": {
+                        "description": "Data service error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "auth-service unavailable"
+                    }
+                },
+                "security": [
+                    {
+                        "HTTPBearer": []
+                    }
+                ]
+            }
+        },
+        "/policies/{policy_id}": {
+            "get": {
+                "tags": [
+                    "Policies"
+                ],
+                "summary": "Get Policy",
+                "operationId": "get_policy_policies__policy_id__get",
+                "security": [
+                    {
+                        "HTTPBearer": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "policy_id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid",
+                            "title": "Policy Id"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PolicyResponse"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid or expired quote",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Missing or invalid Bearer token"
+                    },
+                    "404": {
+                        "description": "Policy not found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Quote already converted or rejected",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Data service validation error"
+                    },
+                    "502": {
+                        "description": "Data service error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "auth-service unavailable"
+                    }
+                }
+            }
+        },
+        "/policies/{policy_id}/pdf": {
+            "get": {
+                "tags": [
+                    "Policies"
+                ],
+                "summary": "Get Policy Pdf",
+                "operationId": "get_policy_pdf_policies__policy_id__pdf_get",
+                "security": [
+                    {
+                        "HTTPBearer": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "policy_id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid",
+                            "title": "Policy Id"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Policy PDF certificate",
+                        "content": {
+                            "application/json": {
+                                "schema": {}
+                            },
+                            "application/pdf": {}
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid or expired quote",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Missing or invalid Bearer token"
+                    },
+                    "404": {
+                        "description": "Policy not found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Quote already converted or rejected",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Data service validation error"
+                    },
+                    "502": {
+                        "description": "Data service error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "auth-service unavailable"
+                    }
+                }
+            }
+        }
+    },
+    "components": {
+        "schemas": {
+            "BuildingDetails": {
+                "properties": {
+                    "address": {
+                        "type": "string",
+                        "minLength": 1,
+                        "title": "Address",
+                        "examples": [
+                            "Via Roma 10"
+                        ]
+                    },
+                    "city": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "City",
+                        "examples": [
+                            "Milan"
+                        ]
+                    },
+                    "postal_code": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Postal Code",
+                        "examples": [
+                            "20121"
+                        ]
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "address"
+                ],
+                "title": "BuildingDetails"
+            },
+            "ErrorDetail": {
+                "properties": {
+                    "code": {
+                        "type": "string",
+                        "title": "Code"
+                    },
+                    "message": {
+                        "type": "string",
+                        "title": "Message"
+                    },
+                    "request_id": {
+                        "type": "string",
+                        "title": "Request Id"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "code",
+                    "message",
+                    "request_id"
+                ],
+                "title": "ErrorDetail"
+            },
+            "ErrorResponse": {
+                "properties": {
+                    "error": {
+                        "$ref": "#/components/schemas/ErrorDetail"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "error"
+                ],
+                "title": "ErrorResponse"
+            },
+            "EsaCoverageResponse": {
+                "properties": {
+                    "total_premium": {
+                        "type": "number",
+                        "title": "Total Premium"
+                    },
+                    "coverage_start_date": {
+                        "type": "string",
+                        "format": "date",
+                        "title": "Coverage Start Date",
+                        "description": "Start date of the insurance coverage"
+                    },
+                    "coverage_end_date": {
+                        "type": "string",
+                        "format": "date",
+                        "title": "Coverage End Date",
+                        "description": "End date of the insurance coverage"
+                    },
+                    "items": {
+                        "items": {
+                            "$ref": "#/components/schemas/EsaCoverageResponseItem"
+                        },
+                        "type": "array",
+                        "title": "Items"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "total_premium",
+                    "coverage_start_date",
+                    "coverage_end_date",
+                    "items"
+                ],
+                "title": "EsaCoverageResponse"
+            },
+            "EsaCoverageResponseItem": {
+                "properties": {
+                    "insurance_type": {
+                        "type": "string",
+                        "enum": [
+                            "exact",
+                            "cum"
+                        ],
+                        "title": "Insurance Type"
+                    },
+                    "coverage_amount": {
+                        "type": "number",
+                        "maximum": 55000000.0,
+                        "exclusiveMinimum": 0.0,
+                        "title": "Coverage Amount"
+                    },
+                    "coverage_type": {
+                        "type": "integer",
+                        "maximum": 3.0,
+                        "exclusiveMinimum": 0.0,
+                        "title": "Coverage Type",
+                        "description": "Different coverage (1: Person, 2: Building, 3: Event)"
+                    },
+                    "coverage_start_date": {
+                        "type": "string",
+                        "format": "date",
+                        "title": "Coverage Start Date",
+                        "description": "Start date of the insurance coverage"
+                    },
+                    "coverage_end_date": {
+                        "type": "string",
+                        "format": "date",
+                        "title": "Coverage End Date",
+                        "description": "End date of the insurance coverage"
+                    },
+                    "premium": {
+                        "type": "number",
+                        "title": "Premium"
+                    },
+                    "insured_subject": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/PersonDetails"
+                            },
+                            {
+                                "$ref": "#/components/schemas/BuildingDetails"
+                            },
+                            {
+                                "$ref": "#/components/schemas/EventDetails"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Insured Subject"
+                    },
+                    "object": {
+                        "$ref": "#/components/schemas/EsaRiskObject"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "insurance_type",
+                    "coverage_amount",
+                    "coverage_type",
+                    "coverage_start_date",
+                    "coverage_end_date",
+                    "premium",
+                    "object"
+                ],
+                "title": "EsaCoverageResponseItem"
+            },
+            "EsaQuoteItemRequest": {
+                "properties": {
+                    "designation": {
+                        "type": "string",
+                        "title": "Designation",
+                        "examples": [
+                            "2008JL3"
+                        ]
+                    },
+                    "insurance_type": {
+                        "type": "string",
+                        "enum": [
+                            "exact",
+                            "cum"
+                        ],
+                        "title": "Insurance Type"
+                    },
+                    "coverage_amount": {
+                        "type": "number",
+                        "exclusiveMinimum": 0.0,
+                        "title": "Coverage Amount",
+                        "examples": [
+                            100000.0
+                        ]
+                    },
+                    "coverage_type": {
+                        "type": "integer",
+                        "maximum": 3.0,
+                        "minimum": 1.0,
+                        "title": "Coverage Type",
+                        "description": "Different coverage (1: Person, 2: Building, 3: Event)"
+                    },
+                    "insured_subject": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/PersonDetails"
+                            },
+                            {
+                                "$ref": "#/components/schemas/BuildingDetails"
+                            },
+                            {
+                                "$ref": "#/components/schemas/EventDetails"
+                            }
+                        ],
+                        "title": "Insured Subject"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "designation",
+                    "insurance_type",
+                    "coverage_amount",
+                    "coverage_type",
+                    "insured_subject"
+                ],
+                "title": "EsaQuoteItemRequest"
+            },
+            "EsaQuoteRequest": {
+                "properties": {
+                    "items": {
+                        "items": {
+                            "$ref": "#/components/schemas/EsaQuoteItemRequest"
+                        },
+                        "type": "array",
+                        "minItems": 1,
+                        "title": "Items"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "items"
+                ],
+                "title": "EsaQuoteRequest"
+            },
+            "EsaRiskObject": {
+                "properties": {
+                    "designation": {
+                        "type": "string",
+                        "title": "Designation",
+                        "examples": [
+                            "65803"
+                        ]
+                    },
+                    "name": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Name",
+                        "examples": [
+                            "Didymos"
+                        ]
+                    },
+                    "diameter_m": {
+                        "anyOf": [
+                            {
+                                "type": "number"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Diameter M",
+                        "examples": [
+                            1100.0
+                        ]
+                    },
+                    "diameter_estimated": {
+                        "type": "boolean",
+                        "title": "Diameter Estimated",
+                        "examples": [
+                            true
+                        ]
+                    },
+                    "vi_max_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "title": "Vi Max At",
+                        "examples": [
+                            "1988-10-30T06:42:12Z"
+                        ]
+                    },
+                    "impact_probability_max": {
+                        "type": "number",
+                        "maximum": 1.0,
+                        "minimum": 0.0,
+                        "title": "Impact Probability Max",
+                        "examples": [
+                            0.28064212
+                        ]
+                    },
+                    "palermo_scale_max": {
+                        "anyOf": [
+                            {
+                                "type": "number"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Palermo Scale Max",
+                        "examples": [
+                            6.79
+                        ]
+                    },
+                    "torino_scale": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Torino Scale",
+                        "examples": [
+                            10
+                        ]
+                    },
+                    "velocity_km_s": {
+                        "anyOf": [
+                            {
+                                "type": "number"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Velocity Km S",
+                        "examples": [
+                            9.911
+                        ]
+                    },
+                    "years_range": {
+                        "type": "string",
+                        "title": "Years Range",
+                        "examples": [
+                            "1984-2077"
+                        ]
+                    },
+                    "impact_probability_cum": {
+                        "type": "number",
+                        "maximum": 1.0,
+                        "minimum": 0.0,
+                        "title": "Impact Probability Cum",
+                        "examples": [
+                            0.7003451
+                        ]
+                    },
+                    "palermo_scale_cum": {
+                        "anyOf": [
+                            {
+                                "type": "number"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Palermo Scale Cum",
+                        "examples": [
+                            7.69
+                        ]
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "designation",
+                    "diameter_estimated",
+                    "vi_max_at",
+                    "impact_probability_max",
+                    "years_range",
+                    "impact_probability_cum"
+                ],
+                "title": "EsaRiskObject"
+            },
+            "EsaRiskResponse": {
+                "properties": {
+                    "source": {
+                        "type": "string",
+                        "enum": [
+                            "cache",
+                            "esa-api"
+                        ],
+                        "title": "Source"
+                    },
+                    "stale": {
+                        "type": "boolean",
+                        "title": "Stale",
+                        "examples": [
+                            false
+                        ]
+                    },
+                    "fetched_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "title": "Fetched At"
+                    },
+                    "expires_at": {
+                        "anyOf": [
+                            {
+                                "type": "string",
+                                "format": "date-time"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Expires At"
+                    },
+                    "total": {
+                        "type": "integer",
+                        "title": "Total",
+                        "examples": [
+                            1
+                        ]
+                    },
+                    "items": {
+                        "items": {
+                            "$ref": "#/components/schemas/EsaRiskObject"
+                        },
+                        "type": "array",
+                        "title": "Items"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "source",
+                    "stale",
+                    "fetched_at",
+                    "total",
+                    "items"
+                ],
+                "title": "EsaRiskResponse"
+            },
+            "EventDetails": {
+                "properties": {
+                    "event_name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "title": "Event Name",
+                        "examples": [
+                            "Space Expo 2026"
+                        ]
+                    },
+                    "location": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Location",
+                        "examples": [
+                            "Milan"
+                        ]
+                    },
+                    "event_date": {
+                        "anyOf": [
+                            {
+                                "type": "string",
+                                "format": "date"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Event Date",
+                        "examples": [
+                            "2026-12-20"
+                        ]
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "event_name"
+                ],
+                "title": "EventDetails"
+            },
+            "HTTPValidationError": {
+                "properties": {
+                    "detail": {
+                        "items": {
+                            "$ref": "#/components/schemas/ValidationError"
+                        },
+                        "type": "array",
+                        "title": "Detail"
+                    }
+                },
+                "type": "object",
+                "title": "HTTPValidationError"
+            },
+            "NasaCloseApproachObject": {
+                "properties": {
+                    "neo_id": {
+                        "type": "string",
+                        "title": "Neo Id",
+                        "examples": [
+                            "2101955"
+                        ]
+                    },
+                    "name": {
+                        "type": "string",
+                        "title": "Name",
+                        "examples": [
+                            "101955 Bennu (1999 RQ36)"
+                        ]
+                    },
+                    "is_potentially_hazardous": {
+                        "type": "boolean",
+                        "title": "Is Potentially Hazardous",
+                        "examples": [
+                            true
+                        ]
+                    },
+                    "estimated_diameter_m_min": {
+                        "anyOf": [
+                            {
+                                "type": "number"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Estimated Diameter M Min",
+                        "examples": [
+                            241.3
+                        ]
+                    },
+                    "estimated_diameter_m_max": {
+                        "anyOf": [
+                            {
+                                "type": "number"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Estimated Diameter M Max",
+                        "examples": [
+                            539.56
+                        ]
+                    },
+                    "close_approach_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "title": "Close Approach At",
+                        "examples": [
+                            "2049-03-07T19:37:00Z"
+                        ]
+                    },
+                    "miss_distance_km": {
+                        "anyOf": [
+                            {
+                                "type": "number"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Miss Distance Km",
+                        "examples": [
+                            27370848.64
+                        ]
+                    },
+                    "miss_distance_lunar": {
+                        "anyOf": [
+                            {
+                                "type": "number"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Miss Distance Lunar",
+                        "examples": [
+                            71.17
+                        ]
+                    },
+                    "relative_velocity_km_s": {
+                        "anyOf": [
+                            {
+                                "type": "number"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Relative Velocity Km S",
+                        "examples": [
+                            4.47
+                        ]
+                    },
+                    "orbiting_body": {
+                        "type": "string",
+                        "title": "Orbiting Body",
+                        "default": "Earth",
+                        "examples": [
+                            "Earth"
+                        ]
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "neo_id",
+                    "name",
+                    "is_potentially_hazardous",
+                    "close_approach_at"
+                ],
+                "title": "NasaCloseApproachObject"
+            },
+            "NasaCloseApproachesResponse": {
+                "properties": {
+                    "source": {
+                        "type": "string",
+                        "enum": [
+                            "cache",
+                            "nasa-api"
+                        ],
+                        "title": "Source"
+                    },
+                    "stale": {
+                        "type": "boolean",
+                        "title": "Stale",
+                        "examples": [
+                            false
+                        ]
+                    },
+                    "retry_after": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Retry After"
+                    },
+                    "start_date": {
+                        "type": "string",
+                        "format": "date",
+                        "title": "Start Date",
+                        "examples": [
+                            "2049-03-03"
+                        ]
+                    },
+                    "end_date": {
+                        "type": "string",
+                        "format": "date",
+                        "title": "End Date",
+                        "examples": [
+                            "2049-03-07"
+                        ]
+                    },
+                    "fetched_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "title": "Fetched At"
+                    },
+                    "expires_at": {
+                        "anyOf": [
+                            {
+                                "type": "string",
+                                "format": "date-time"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Expires At"
+                    },
+                    "total": {
+                        "type": "integer",
+                        "title": "Total"
+                    },
+                    "items": {
+                        "items": {
+                            "$ref": "#/components/schemas/NasaCloseApproachObject"
+                        },
+                        "type": "array",
+                        "title": "Items"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "source",
+                    "stale",
+                    "start_date",
+                    "end_date",
+                    "fetched_at",
+                    "total",
+                    "items"
+                ],
+                "title": "NasaCloseApproachesResponse"
+            },
+            "NasaCoverageResponseItem": {
+                "properties": {
+                    "insurance_type": {
+                        "type": "string",
+                        "const": "range",
+                        "title": "Insurance Type"
+                    },
+                    "premium": {
+                        "type": "number",
+                        "title": "Premium"
+                    },
+                    "object": {
+                        "$ref": "#/components/schemas/NasaCloseApproachObject"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "insurance_type",
+                    "premium",
+                    "object"
+                ],
+                "title": "NasaCoverageResponseItem"
+            },
+            "PersonDetails": {
+                "properties": {
+                    "first_name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "title": "First Name",
+                        "examples": [
+                            "Samantha"
+                        ]
+                    },
+                    "last_name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "title": "Last Name",
+                        "examples": [
+                            "Cristoforetti"
+                        ]
+                    },
+                    "birth_place": {
+                        "type": "string",
+                        "minLength": 1,
+                        "title": "Birth Place",
+                        "examples": [
+                            "Milan"
+                        ]
+                    },
+                    "birth_date": {
+                        "type": "string",
+                        "format": "date",
+                        "title": "Birth Date",
+                        "examples": [
+                            "1977-04-26"
+                        ]
+                    },
+                    "tax_code": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Tax Code",
+                        "examples": [
+                            "CRSSNT77D66F205X"
+                        ]
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "first_name",
+                    "last_name",
+                    "birth_place",
+                    "birth_date"
+                ],
+                "title": "PersonDetails"
+            },
+            "PolicyRequest": {
+                "properties": {
+                    "quote_id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "title": "Quote Id"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "quote_id"
+                ],
+                "title": "PolicyRequest"
+            },
+            "PolicyResponse": {
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "title": "Id"
+                    },
+                    "quote_id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "title": "Quote Id"
+                    },
+                    "user_id": {
+                        "anyOf": [
+                            {
+                                "type": "string",
+                                "format": "uuid"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "User Id"
+                    },
+                    "policy_type": {
+                        "type": "string",
+                        "enum": [
+                            "range",
+                            "esa"
+                        ],
+                        "title": "Policy Type"
+                    },
+                    "total_premium": {
+                        "type": "number",
+                        "title": "Total Premium"
+                    },
+                    "coverage_start_date": {
+                        "type": "string",
+                        "format": "date",
+                        "title": "Coverage Start Date"
+                    },
+                    "coverage_end_date": {
+                        "type": "string",
+                        "format": "date",
+                        "title": "Coverage End Date"
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "title": "Created At"
+                    },
+                    "expires_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "title": "Expires At"
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "active",
+                            "expired",
+                            "cancelled"
+                        ],
+                        "title": "Status"
+                    },
+                    "coverage": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/RangeCoverageResponse"
+                            },
+                            {
+                                "$ref": "#/components/schemas/EsaCoverageResponse"
+                            }
+                        ],
+                        "title": "Coverage"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "id",
+                    "quote_id",
+                    "policy_type",
+                    "total_premium",
+                    "coverage_start_date",
+                    "coverage_end_date",
+                    "created_at",
+                    "expires_at",
+                    "status",
+                    "coverage"
+                ],
+                "title": "PolicyResponse"
+            },
+            "QuoteResponse": {
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "title": "Id"
+                    },
+                    "user_id": {
+                        "anyOf": [
+                            {
+                                "type": "string",
+                                "format": "uuid"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "User Id"
+                    },
+                    "quote_type": {
+                        "type": "string",
+                        "enum": [
+                            "range",
+                            "esa"
+                        ],
+                        "title": "Quote Type"
+                    },
+                    "total_premium": {
+                        "type": "number",
+                        "title": "Total Premium"
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "title": "Created At"
+                    },
+                    "expires_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "title": "Expires At"
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "open",
+                            "converted",
+                            "rejected"
+                        ],
+                        "title": "Status"
+                    },
+                    "coverage": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/RangeCoverageResponse"
+                            },
+                            {
+                                "$ref": "#/components/schemas/EsaCoverageResponse"
+                            }
+                        ],
+                        "title": "Coverage"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "id",
+                    "quote_type",
+                    "total_premium",
+                    "created_at",
+                    "expires_at",
+                    "status",
+                    "coverage"
+                ],
+                "title": "QuoteResponse"
+            },
+            "RangeCoverageResponse": {
+                "properties": {
+                    "total_premium": {
+                        "type": "number",
+                        "title": "Total Premium"
+                    },
+                    "coverage_amount": {
+                        "type": "number",
+                        "maximum": 55000000.0,
+                        "exclusiveMinimum": 0.0,
+                        "title": "Coverage Amount"
+                    },
+                    "coverage_type": {
+                        "type": "integer",
+                        "maximum": 3.0,
+                        "exclusiveMinimum": 0.0,
+                        "title": "Coverage Type",
+                        "description": "Different coverage (1: Person, 2: Building, 3: Event)"
+                    },
+                    "coverage_start_date": {
+                        "type": "string",
+                        "format": "date",
+                        "title": "Coverage Start Date",
+                        "description": "Start date of the insurance coverage"
+                    },
+                    "coverage_end_date": {
+                        "type": "string",
+                        "format": "date",
+                        "title": "Coverage End Date",
+                        "description": "End date of the insurance coverage"
+                    },
+                    "duration_days": {
+                        "type": "integer",
+                        "maximum": 7.0,
+                        "exclusiveMinimum": 0.0,
+                        "title": "Duration Days",
+                        "description": "Duration of the insurance coverage in days. Maximum 7 days."
+                    },
+                    "insured_subject": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/PersonDetails"
+                            },
+                            {
+                                "$ref": "#/components/schemas/BuildingDetails"
+                            },
+                            {
+                                "$ref": "#/components/schemas/EventDetails"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Insured Subject"
+                    },
+                    "nasa_items": {
+                        "items": {
+                            "$ref": "#/components/schemas/NasaCoverageResponseItem"
+                        },
+                        "type": "array",
+                        "title": "Nasa Items"
+                    },
+                    "esa_items": {
+                        "items": {
+                            "$ref": "#/components/schemas/EsaCoverageResponseItem"
+                        },
+                        "type": "array",
+                        "title": "Esa Items"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "total_premium",
+                    "coverage_amount",
+                    "coverage_type",
+                    "coverage_start_date",
+                    "coverage_end_date",
+                    "duration_days",
+                    "nasa_items",
+                    "esa_items"
+                ],
+                "title": "RangeCoverageResponse"
+            },
+            "RangeQuoteRequest": {
+                "properties": {
+                    "start_date": {
+                        "type": "string",
+                        "format": "date",
+                        "title": "Start Date",
+                        "description": "Start date of the insurance coverage"
+                    },
+                    "end_date": {
+                        "type": "string",
+                        "format": "date",
+                        "title": "End Date",
+                        "description": "End date of the insurance coverage"
+                    },
+                    "coverage_amount": {
+                        "type": "number",
+                        "exclusiveMinimum": 0.0,
+                        "title": "Coverage Amount",
+                        "examples": [
+                            100000.0
+                        ]
+                    },
+                    "coverage_type": {
+                        "type": "integer",
+                        "maximum": 3.0,
+                        "minimum": 1.0,
+                        "title": "Coverage Type",
+                        "examples": [
+                            1
+                        ]
+                    },
+                    "insured_subject": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/PersonDetails"
+                            },
+                            {
+                                "$ref": "#/components/schemas/BuildingDetails"
+                            },
+                            {
+                                "$ref": "#/components/schemas/EventDetails"
+                            }
+                        ],
+                        "title": "Insured Subject"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "start_date",
+                    "end_date",
+                    "coverage_amount",
+                    "coverage_type",
+                    "insured_subject"
+                ],
+                "title": "RangeQuoteRequest"
+            },
+            "ValidationError": {
+                "properties": {
+                    "loc": {
+                        "items": {
+                            "anyOf": [
+                                {
+                                    "type": "string"
+                                },
+                                {
+                                    "type": "integer"
+                                }
+                            ]
+                        },
+                        "type": "array",
+                        "title": "Location"
+                    },
+                    "msg": {
+                        "type": "string",
+                        "title": "Message"
+                    },
+                    "type": {
+                        "type": "string",
+                        "title": "Error Type"
+                    },
+                    "input": {
+                        "title": "Input"
+                    },
+                    "ctx": {
+                        "type": "object",
+                        "title": "Context"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "loc",
+                    "msg",
+                    "type"
+                ],
+                "title": "ValidationError"
+            }
+        },
+        "securitySchemes": {
+            "HTTPBearer": {
+                "type": "http",
+                "scheme": "bearer"
+            }
+        }
+    }
+}

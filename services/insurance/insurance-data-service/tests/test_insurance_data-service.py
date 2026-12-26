@@ -93,7 +93,7 @@ def test_esa_cache_supports_limit_and_offset(client):
                 "name": "Asteroid A1",
                 "diameter_m": 1100.0,
                 "diameter_estimated": True,
-                "vi_max_at": "1988-10-30T06:42:12Z",
+                "vi_max_at": "1988-10-28T06:42:12Z",
                 "impact_probability_max": 0.28064212,
                 "palermo_scale_max": 6.79,
                 "torino_scale": 9,
@@ -107,7 +107,7 @@ def test_esa_cache_supports_limit_and_offset(client):
                 "name": "Asteroid A2",
                 "diameter_m": 1100.0,
                 "diameter_estimated": True,
-                "vi_max_at": "1988-10-30T06:42:12Z",
+                "vi_max_at": "1988-10-29T06:42:12Z",
                 "impact_probability_max": 0.28064212,
                 "palermo_scale_max": 6.79,
                 "torino_scale": 9,
@@ -196,51 +196,152 @@ def test_nasa_cache_upsert_and_get(client):
 
 
 def test_quote_and_policy_lifecycle(client):
-    # 1. Crea preventivo
+    user_id = "53cb3100-ea1a-48b6-beef-b9e4f90fab36"
+
+    # 1. Create quote matching current QuoteCreate schema
     q_resp = client.post(
         "/quotes",
         json={
-            "coverage_amount": 100000.0,
-            "term_months": 12,
-            "risk_score": 0.02,
-            "premium_amount": 49.90,
+            "quote_type": "esa",
+            "total_premium": 143.2,
+            "user_id": user_id,
+            "ttl_minutes": 30,
+            "coverage": {
+                "total_premium": 143.2,
+                "coverage_start_date": "2030-05-01",
+                "coverage_end_date": "2030-05-03",
+                "items": [
+                    {
+                        "insurance_type": "exact",
+                        "coverage_amount": 100000.0,
+                        "coverage_type": 1,
+                        "coverage_start_date": "2030-05-01",
+                        "coverage_end_date": "2030-05-03",
+                        "premium": 143.2,
+                        "insured_subject": {
+                            "first_name": "Samantha",
+                            "last_name": "Cristoforetti",
+                            "birth_place": "Milan",
+                            "birth_date": "1977-04-26",
+                        },
+                        "object": {
+                            "designation": "2008JL3",
+                            "name": "2008 JL3",
+                            "diameter_m": 30.0,
+                            "diameter_estimated": True,
+                            "vi_max_at": "2030-05-02T12:00:00Z",
+                            "impact_probability_max": 0.0001,
+                            "palermo_scale_max": -2.5,
+                            "torino_scale": 0,
+                            "velocity_km_s": 12.0,
+                            "years_range": "2027-2077",
+                            "impact_probability_cum": 0.0002,
+                            "palermo_scale_cum": -2.1,
+                        },
+                    }
+                ],
+            },
         },
     )
     assert q_resp.status_code == 201
-    quote_id = q_resp.json()["id"]
-    assert q_resp.json()["is_expired"] is False
+    quote = q_resp.json()
+    quote_id = quote["id"]
+    assert quote["status"] == "open"
+    assert quote["user_id"] == user_id
 
-    # 2. Crea polizza con PDF
-    fake_pdf = b"%PDF-1.4 fake policy content"
+    # 2. List quotes for user
+    q_list = client.get(f"/quotes?user_id={user_id}")
+    assert q_list.status_code == 200
+    assert len(q_list.json()) == 1
+
+    # 3. Convert quote to policy
     p_resp = client.post(
         "/policies",
-        json={
-            "user_id": "tg-12345",
-            "quote_id": quote_id,
-            "premium_amount": 49.90,
-            "coverage_amount": 100000.0,
-            "term_months": 12,
-            "pdf_base64": base64.b64encode(fake_pdf).decode(),
-        },
+        json={"quote_id": quote_id, "user_id": user_id},
     )
     assert p_resp.status_code == 201
-    policy_id = p_resp.json()["id"]
-    assert p_resp.json()["status"] == "pending_signature"
-    assert p_resp.json()["has_pdf"] is True
+    policy = p_resp.json()
+    policy_id = policy["id"]
+    assert policy["status"] == "active"
+    assert policy["coverage_start_date"] == "2030-05-01"
+    assert policy["coverage_end_date"] == "2030-05-03"
 
-    # 3. Scarica PDF
-    pdf_resp = client.get(f"/policies/{policy_id}/pdf")
-    assert pdf_resp.status_code == 200
-    assert pdf_resp.headers["content-type"] == "application/pdf"
-    assert pdf_resp.content == fake_pdf
+    # 4. Re-converting the same quote returns 409 Conflict
+    dup_resp = client.post(
+        "/policies",
+        json={"quote_id": quote_id, "user_id": user_id},
+    )
+    assert dup_resp.status_code == 409
 
-    # 4. Firma polizza
-    sign_resp = client.patch(f"/policies/{policy_id}/status", json={"status": "signed"})
-    assert sign_resp.status_code == 200
-    assert sign_resp.json()["status"] == "signed"
-    assert sign_resp.json()["signed_at"] is not None
-
-    # 5. Lista polizze utente
-    list_resp = client.get("/policies?user_id=tg-12345")
+    # 5. List and get policies for user
+    list_resp = client.get(f"/policies?user_id={user_id}")
     assert list_resp.status_code == 200
     assert len(list_resp.json()) == 1
+
+    get_resp = client.get(f"/policies/{policy_id}")
+    assert get_resp.status_code == 200
+    assert get_resp.json()["id"] == policy_id
+
+
+def test_expired_policy_status_is_updated_on_read(client):
+    from datetime import datetime, timedelta, timezone
+    from uuid import UUID
+    from app.core.database import get_db
+    from app.models import Policy
+
+    user_id = "53cb3100-ea1a-48b6-beef-b9e4f90fab36"
+
+    # Create a quote and convert it to a policy
+    q_resp = client.post(
+        "/quotes",
+        json={
+            "quote_type": "esa",
+            "total_premium": 100.0,
+            "user_id": user_id,
+            "ttl_minutes": 30,
+            "coverage": {
+                "total_premium": 100.0,
+                "coverage_start_date": "2020-01-01",
+                "coverage_end_date": "2020-01-03",
+                "items": [
+                    {
+                        "insurance_type": "exact",
+                        "coverage_amount": 50000.0,
+                        "coverage_type": 1,
+                        "coverage_start_date": "2020-01-01",
+                        "coverage_end_date": "2020-01-03",
+                        "premium": 100.0,
+                        "object": {
+                            "designation": "2020EX",
+                            "name": "2020 EX",
+                            "diameter_m": 20.0,
+                            "diameter_estimated": True,
+                            "vi_max_at": "2020-01-02T12:00:00Z",
+                            "impact_probability_max": 0.0001,
+                            "palermo_scale_max": -2.5,
+                            "torino_scale": 0,
+                            "velocity_km_s": 12.0,
+                            "years_range": "2020-2025",
+                            "impact_probability_cum": 0.0002,
+                            "palermo_scale_cum": -2.1,
+                        },
+                    }
+                ],
+            },
+        },
+    )
+    assert q_resp.status_code == 201
+    p_resp = client.post("/policies", json={"quote_id": q_resp.json()["id"], "user_id": user_id})
+    assert p_resp.status_code == 201
+    policy_id = p_resp.json()["id"]
+    assert p_resp.json()["status"] == "active"
+
+    # Reading the expired policy updates its status to "expired"
+    get_resp = client.get(f"/policies/{policy_id}")
+    assert get_resp.status_code == 200
+    assert get_resp.json()["status"] == "expired"
+
+    # Persisted in DB as "expired"
+    list_resp = client.get(f"/policies?user_id={user_id}")
+    assert list_resp.status_code == 200
+    assert list_resp.json()[0]["status"] == "expired"

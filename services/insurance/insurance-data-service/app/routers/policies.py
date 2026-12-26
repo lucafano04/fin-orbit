@@ -3,7 +3,7 @@ from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import JSONResponse
-from sqlalchemy import desc, select
+from sqlalchemy import desc, select, update
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
@@ -114,6 +114,18 @@ def list_policies(
     user_id: UUID = Query(...),
     db: Session = Depends(get_db),
 ):
+    now = datetime.now(timezone.utc)
+    db.execute(
+        update(Policy)
+        .where(
+            Policy.user_id == user_id,
+            Policy.status == "active",
+            Policy.expires_at <= now,
+        )
+        .values(status="expired")
+    )
+    db.commit()
+
     policies = db.scalars(
         select(Policy)
         .where(Policy.user_id == user_id)
@@ -131,4 +143,11 @@ def get_policy(policy_id: UUID, request: Request, db: Session = Depends(get_db))
     policy = db.get(Policy, policy_id)
     if not policy:
         return _error(request, 404, "not_found", f"Policy {policy_id} not found")
+
+    now = datetime.now(timezone.utc)
+    if policy.status == "active" and _ensure_utc(policy.expires_at) <= now:
+        policy.status = "expired"
+        db.commit()
+        db.refresh(policy)
+
     return _to_response(policy)

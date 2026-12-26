@@ -169,10 +169,7 @@
                     "as_of": {
                         "type": "string",
                         "format": "date-time",
-                        "title": "As Of",
-                        "examples": [
-                            "2026-03-05T17:37:00Z"
-                        ]
+                        "title": "As Of"
                     },
                     "total": {
                         "type": "integer",
@@ -225,7 +222,7 @@
                         "type": "string",
                         "title": "Designation",
                         "examples": [
-                            "2023VD3"
+                            "65803"
                         ]
                     },
                     "name": {
@@ -239,7 +236,7 @@
                         ],
                         "title": "Name",
                         "examples": [
-                            "Bennu"
+                            "Didymos"
                         ]
                     },
                     "diameter_m": {
@@ -253,7 +250,7 @@
                         ],
                         "title": "Diameter M",
                         "examples": [
-                            14.0
+                            1100.0
                         ]
                     },
                     "diameter_estimated": {
@@ -268,7 +265,7 @@
                         "format": "date-time",
                         "title": "Vi Max At",
                         "examples": [
-                            "2034-11-08T17:08:00Z"
+                            "1988-10-30T06:42:12Z"
                         ]
                     },
                     "impact_probability_max": {
@@ -277,7 +274,7 @@
                         "minimum": 0.0,
                         "title": "Impact Probability Max",
                         "examples": [
-                            0.00235
+                            0.28064212
                         ]
                     },
                     "palermo_scale_max": {
@@ -291,7 +288,7 @@
                         ],
                         "title": "Palermo Scale Max",
                         "examples": [
-                            -2.67
+                            6.79
                         ]
                     },
                     "torino_scale": {
@@ -305,7 +302,7 @@
                         ],
                         "title": "Torino Scale",
                         "examples": [
-                            0
+                            10
                         ]
                     },
                     "velocity_km_s": {
@@ -319,14 +316,14 @@
                         ],
                         "title": "Velocity Km S",
                         "examples": [
-                            21.01
+                            9.911
                         ]
                     },
                     "years_range": {
                         "type": "string",
                         "title": "Years Range",
                         "examples": [
-                            "2034-2039"
+                            "1984-2077"
                         ]
                     },
                     "impact_probability_cum": {
@@ -335,7 +332,7 @@
                         "minimum": 0.0,
                         "title": "Impact Probability Cum",
                         "examples": [
-                            0.00235
+                            0.7003451
                         ]
                     },
                     "palermo_scale_cum": {
@@ -349,7 +346,7 @@
                         ],
                         "title": "Palermo Scale Cum",
                         "examples": [
-                            -2.67
+                            7.69
                         ]
                     }
                 },
@@ -387,6 +384,13 @@
                     "type": {
                         "type": "string",
                         "title": "Error Type"
+                    },
+                    "input": {
+                        "title": "Input"
+                    },
+                    "ctx": {
+                        "type": "object",
+                        "title": "Context"
                     }
                 },
                 "type": "object",

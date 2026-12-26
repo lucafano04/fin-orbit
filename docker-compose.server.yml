@@ -56,8 +56,6 @@ services:
   policy-pdf-service:
     <<: *server
     ports: !reset []
-  insurance-db:
-    <<: *server
 
   wikidata-adapter:
     <<: *server
