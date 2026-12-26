@@ -1,10 +1,13 @@
 <template>
   <q-layout view="hHh lpR fFf">
-    <q-header elevated>
+    <q-header
+      class="app-header"
+      :class="isDark ? 'app-header--dark' : 'app-header--light'"
+      elevated>
       <q-toolbar>
         <q-btn class="lt-md" flat dense round icon="menu" aria-label="Menu" @click="drawer = !drawer" />
         <q-toolbar-title shrink>
-          <router-link to="/" class="text-white" style="text-decoration: none">Fin Orbit</router-link>
+          <router-link to="/" class="brand-link text-weight-medium" style="text-decoration: none">Fin Orbit</router-link>
         </q-toolbar-title>
         <nav class="gt-sm q-ml-md">
           <q-btn v-for="item in mainItems" :key="item.path" flat no-caps :to="item.path" :icon="item.icon" :label="item.label" />
@@ -41,7 +44,10 @@
       <router-view />
     </q-page-container>
 
-    <q-footer>
+    <q-footer
+      v-if="!isInsuranceRoute"
+      class="bg-primary text-white text-center text-caption q-py-xs"
+    >
       <div class="q-pa-sm text-center text-caption">
         Entertainment only: fictional signals derived from horoscopes, not financial advice.
       </div>
@@ -50,21 +56,61 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { useQuasar } from 'quasar'
 import { useSession } from '@/composables/useSession'
 import { loginLocation } from '@/router/redirect'
 import { navItems } from '@/router/routes'
 
+const $q = useQuasar()
 const route = useRoute()
 const router = useRouter()
 const { user, logout } = useSession()
 const drawer = ref(false)
 const mainItems = navItems.filter((item) => !item.account)
 const accountItems = navItems.filter((item) => item.account)
+const isDark = computed(() => $q.dark.isActive)
+const isInsuranceRoute = computed(() => route.path.startsWith('/insurance'))
 
 function signOut() {
   logout()
   void router.push('/')
 }
 </script>
+
+<style scoped>
+.app-header {
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.app-header--dark {
+  background-color: rgba(11, 17, 32, 0.85);
+  color: #f8fafc;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+}
+
+.app-header--light {
+  background-color: rgba(255, 255, 255, 0.88);
+  color: #0f172a;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+.brand-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* Mark the active section in the toolbar, excluding the brand link */
+.app-header--dark .router-link-active:not(.brand-link),
+.app-header--dark .q-router-link--active:not(.brand-link) {
+  color: #38bdf8;
+}
+
+.app-header--light .router-link-active:not(.brand-link),
+.app-header--light .q-router-link--active:not(.brand-link) {
+  color: #1d4ed8;
+}
+</style>
