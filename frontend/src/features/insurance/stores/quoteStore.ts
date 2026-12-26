@@ -85,13 +85,18 @@ function loadState(): StoreState {
     if (!raw) return initialState()
     const parsed = JSON.parse(raw) as Partial<StoreState>
     const base = initialState()
+    const quoteResponse = parsed.quoteResponse ?? null
+    const policyResponse = parsed.policyResponse ?? null
+    const rawStep = typeof parsed.step === 'number' ? parsed.step : base.step
+    // Don't allow step 3 (review) if there's no quote or policy response, because the user could have cleared the quote by changing the policy type or ESA items.
+    const safeStep = rawStep >= 3 && !quoteResponse && !policyResponse ? 1 : rawStep
     return {
-      step: typeof parsed.step === 'number' ? parsed.step : base.step,
+      step: safeStep,
       policyType: parsed.policyType === 'range' || parsed.policyType === 'esa' ? parsed.policyType : base.policyType,
       rangeDraft: parsed.rangeDraft ?? base.rangeDraft,
       esaItems: Array.isArray(parsed.esaItems) ? parsed.esaItems : base.esaItems,
-      quoteResponse: parsed.quoteResponse ?? null,
-      policyResponse: parsed.policyResponse ?? null,
+      quoteResponse,
+      policyResponse,
     }
   } catch {
     return initialState()
@@ -100,8 +105,20 @@ function loadState(): StoreState {
 
 const state = reactive<StoreState>(loadState())
 
+function clearStorage(): void {
+  try {
+    sessionStorage.removeItem(STORAGE_KEY)
+  } catch {
+    // ignore storage errors
+  }
+}
+
 function persist(): void {
   try {
+    if (state.policyResponse) {
+      sessionStorage.removeItem(STORAGE_KEY)
+      return
+    }
     sessionStorage.setItem(STORAGE_KEY, JSON.stringify(state))
   } catch {
     // ignore storage errors
@@ -146,11 +163,17 @@ export function useQuoteStore() {
   }
 
   function setPolicyType(type: PolicyType): void {
-    state.policyType = type
-    state.quoteResponse = null
-    state.policyResponse = null
-    persist()
+  if (state.policyResponse) {
+    Object.assign(state, initialState())
   }
+  state.policyType = type
+  state.quoteResponse = null
+  state.policyResponse = null
+  if (state.step >= 3) {
+    state.step = 1
+  }
+  persist()
+}
 
   function addOrUpdateEsaItem(item: ConfiguredEsaItem): void {
     const idx = state.esaItems.findIndex((i) => i.asteroid.designation === item.asteroid.designation)
@@ -193,12 +216,18 @@ export function useQuoteStore() {
 
   function setPolicyResponse(policy: PolicyResponse | null): void {
     state.policyResponse = policy
+    if (policy) {
+      const fresh = initialState()
+      state.esaItems = fresh.esaItems
+      state.rangeDraft = fresh.rangeDraft
+      state.quoteResponse = null
+    }
     persist()
   }
 
   function reset(): void {
     Object.assign(state, initialState())
-    persist()
+    clearStorage()
   }
 
   return {

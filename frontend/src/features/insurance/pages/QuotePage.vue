@@ -471,7 +471,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, onBeforeMount, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useQuasar, type QForm, type QTableColumn } from 'quasar'
 import { ApiError } from '@/boot/api'
@@ -736,6 +736,14 @@ async function onDownloadPdf(policyId: string): Promise<void> {
   }
 }
 
+function ensureCleanStart(): void {
+  if (store.state.policyResponse) {
+    store.reset()
+  } else if (store.state.step >= 3 && !store.state.quoteResponse) {
+    store.setStep(1)
+  }
+}
+
 async function finishAndGoHome(): Promise<void> {
   store.reset()
   await router.push('/insurance')
@@ -744,15 +752,20 @@ async function finishAndGoHome(): Promise<void> {
 watch(
   () => [route.query.plan, route.query.designation],
   () => {
+    ensureCleanStart()
     applyRouteQuery()
   },
 )
 
 onMounted(() => {
+  ensureCleanStart()
   applyRouteQuery()
   void loadEsaCatalog()
-  if (store.state.step === 3 && !store.state.quoteResponse && !store.state.policyResponse) {
-    void calculateQuote()
+})
+
+onBeforeUnmount(() => {
+  if (store.state.policyResponse) {
+    store.reset()
   }
 })
 
