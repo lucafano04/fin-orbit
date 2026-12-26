@@ -217,7 +217,12 @@ def compute_nasa_total_premium(nasa_objects: NasaCoverage) -> NasaCoverageRespon
     Returns:
         NasaCoverageResponse: The response containing the total premium and the items with their calculated premiums.
     """
-    if nasa_objects.coverage_start_date < datetime.now():
+    start_dt = (
+        nasa_objects.coverage_start_date
+        if nasa_objects.coverage_start_date.tzinfo is not None
+        else nasa_objects.coverage_start_date.replace(tzinfo=timezone.utc)
+    )
+    if start_dt < datetime.now(timezone.utc):
         raise PastDateError(f"Coverage start date {nasa_objects.coverage_start_date} is in the past")
     if nasa_objects.coverage_end_date < nasa_objects.coverage_start_date:
         raise PastDateError(f"Coverage end date {nasa_objects.coverage_end_date} is before start date {nasa_objects.coverage_start_date}")
