@@ -281,3 +281,67 @@ def test_quote_and_policy_lifecycle(client):
     get_resp = client.get(f"/policies/{policy_id}")
     assert get_resp.status_code == 200
     assert get_resp.json()["id"] == policy_id
+
+
+def test_expired_policy_status_is_updated_on_read(client):
+    from datetime import datetime, timedelta, timezone
+    from uuid import UUID
+    from app.core.database import get_db
+    from app.models import Policy
+
+    user_id = "53cb3100-ea1a-48b6-beef-b9e4f90fab36"
+
+    # Create a quote and convert it to a policy
+    q_resp = client.post(
+        "/quotes",
+        json={
+            "quote_type": "esa",
+            "total_premium": 100.0,
+            "user_id": user_id,
+            "ttl_minutes": 30,
+            "coverage": {
+                "total_premium": 100.0,
+                "coverage_start_date": "2020-01-01",
+                "coverage_end_date": "2020-01-03",
+                "items": [
+                    {
+                        "insurance_type": "exact",
+                        "coverage_amount": 50000.0,
+                        "coverage_type": 1,
+                        "coverage_start_date": "2020-01-01",
+                        "coverage_end_date": "2020-01-03",
+                        "premium": 100.0,
+                        "object": {
+                            "designation": "2020EX",
+                            "name": "2020 EX",
+                            "diameter_m": 20.0,
+                            "diameter_estimated": True,
+                            "vi_max_at": "2020-01-02T12:00:00Z",
+                            "impact_probability_max": 0.0001,
+                            "palermo_scale_max": -2.5,
+                            "torino_scale": 0,
+                            "velocity_km_s": 12.0,
+                            "years_range": "2020-2025",
+                            "impact_probability_cum": 0.0002,
+                            "palermo_scale_cum": -2.1,
+                        },
+                    }
+                ],
+            },
+        },
+    )
+    assert q_resp.status_code == 201
+    p_resp = client.post("/policies", json={"quote_id": q_resp.json()["id"], "user_id": user_id})
+    assert p_resp.status_code == 201
+    policy_id = p_resp.json()["id"]
+    assert p_resp.json()["status"] == "active"
+
+    # Reading the expired policy updates its status to "expired"
+    get_resp = client.get(f"/policies/{policy_id}")
+    assert get_resp.status_code == 200
+    assert get_resp.json()["status"] == "expired"
+
+    # Persisted in DB as "expired"
+    list_resp = client.get(f"/policies?user_id={user_id}")
+    assert list_resp.status_code == 200
+    assert list_resp.json()[0]["status"] == "expired"
