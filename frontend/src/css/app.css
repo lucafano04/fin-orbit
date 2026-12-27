@@ -92,3 +92,36 @@ body.body--dark .status-badge--expired {
   background-color: rgba(156, 163, 175, 0.18);
   color: #d1d5db;
 }
+
+/* Signals area: text, accent and the three signals (brick colours, for the zodiac wheel and the score bar) */
+:root {
+  --signals-muted: #475569;
+  --signals-accent: #0e7490;
+  --signals-surface: #fff;
+}
+body.body--dark {
+  --signals-muted: #cbd5e1;
+  --signals-accent: #67e8f9;
+  --signals-surface: #1d1d1d;
+}
+.signals-muted {
+  color: var(--signals-muted);
+}
+.signals-accent {
+  color: var(--signals-accent);
+}
+.signals-number {
+  font-variant-numeric: tabular-nums;
+}
+.signal-buy {
+  --signal: #237841;
+  --on-signal: #fff;
+}
+.signal-hold {
+  --signal: #f2cd37;
+  --on-signal: #1f2937;
+}
+.signal-sell {
+  --signal: #c91a09;
+  --on-signal: #fff;
+}
