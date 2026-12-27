@@ -46,7 +46,8 @@
 
     <q-footer
       v-if="!isInsuranceRoute"
-      class="bg-primary text-white text-center text-caption q-py-xs"
+      class="app-footer"
+      :class="isDark ? 'app-header--dark' : 'app-header--light'"
     >
       <div class="q-pa-sm text-center text-caption">
         Entertainment only: fictional signals derived from horoscopes, not financial advice.
@@ -96,6 +97,19 @@ function signOut() {
   background-color: rgba(255, 255, 255, 0.88);
   color: #0f172a;
   border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+.app-footer {
+  border-top: 1px solid rgba(148, 163, 184, 0.24);
+  border-bottom: 0;
+}
+
+.app-header--dark.app-footer {
+  background-color: #0b1120;
+}
+
+.app-header--light.app-footer {
+  background-color: #ffffff;
 }
 
 .brand-link {
