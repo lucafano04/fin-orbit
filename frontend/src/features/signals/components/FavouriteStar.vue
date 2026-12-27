@@ -3,9 +3,8 @@
   <q-btn
     flat
     round
-    dense
     :icon="starred ? 'star' : 'star_border'"
-    :class="{ 'text-amber-8': starred }"
+    :class="{ starred }"
     :aria-label="state.label"
     :disable="state.disabled"
     @click.stop.prevent="toggle"
@@ -66,3 +65,12 @@ async function toggle(): Promise<void> {
   }
 }
 </script>
+
+<style scoped>
+.starred {
+  color: #b45309;
+}
+body.body--dark .starred {
+  color: #f2cd37;
+}
+</style>
