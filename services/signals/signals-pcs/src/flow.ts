@@ -7,6 +7,7 @@ import { zodiacSign } from './zodiac.ts'
 import type { BatchOutcome } from './types/batch-outcome.ts'
 import type { Clients } from './types/clients.ts'
 import type { CompanyInfo } from './types/company-info.ts'
+import type { CompanyOutcome } from './types/company-outcome.ts'
 import type { Favourite } from './types/favourite.ts'
 import type { FavouriteView } from './types/favourite-view.ts'
 import type { Horoscope } from './types/horoscope.ts'
@@ -37,6 +38,10 @@ const fromStored = (s: StoredSignal, cached: boolean): SignalResult => ({
   company_id: s.company_id, date: s.date, ceo: { id: s.ceo_id, name: s.ceo_name }, sign: s.sign,
   horoscope_date: s.horoscope_date, score: s.score, signal: s.signal, computed_at: s.computed_at, cached,
 })
+
+// signals-data-service takes at most 200 characters (a Wikidata label can have 250): a longer name would make it refuse
+// the whole signal, which looks like an outage and switches the cache off for the rest of the request
+const cut = (name: string | null) => name?.slice(0, 200) ?? null
 
 export function createFlow(c: Clients, now: () => Date, log: Log) {
   const newCtx = (reqId: string): Ctx => ({ today: now().toISOString().slice(0, 10), reqId, horoscopes: new Map(), cacheDown: false })
@@ -74,7 +79,7 @@ export function createFlow(c: Clients, now: () => Date, log: Log) {
     const sign = zodiacSign(ceo.birth_date)
     const horoscope = await horoscopeOf(sign, ctx)
     const { score, signal } = await c.sentiment.analyze(horoscope.text, ctx.reqId)
-    const input: SignalInput = { ceo_id: ceo.id, ceo_name: ceo.name, sign, horoscope_date: horoscope.date, score, signal }
+    const input: SignalInput = { ceo_id: ceo.id, ceo_name: cut(ceo.name), company_name: cut(company.name), sign, horoscope_date: horoscope.date, score, signal }
     const local: SignalResult = { company_id: company.id, date: ctx.today, ceo: { id: ceo.id, name: ceo.name }, sign, horoscope_date: horoscope.date, score, signal, computed_at: now().toISOString(), cached: false }
 
     // a horoscope dated another day (source lagging around midnight) must not be stored as today's signal
@@ -83,12 +88,20 @@ export function createFlow(c: Clients, now: () => Date, log: Log) {
     return { ok: true, result: stored ? fromStored(stored, false) : local }
   }
 
-  async function forCompany(companyId: string, reqId: string): Promise<Outcome> {
+  // One company, with its name and the horoscope text that was analysed (both null when no longer known)
+  async function forCompany(companyId: string, reqId: string): Promise<CompanyOutcome> {
     const ctx = newCtx(reqId)
     const hit = await viaCache(ctx, 'getSignal', () => c.cache.getSignal(companyId, ctx.today, reqId), null)
-    if (hit) return { ok: true, result: fromStored(hit, true) }
+    if (hit) {
+      const h = await viaCache(ctx, 'getHoroscope', () => c.cache.getHoroscope(hit.sign, hit.horoscope_date, reqId), null)
+      return { ok: true, result: { ...fromStored(hit, true), company_name: hit.company_name ?? null, horoscope_text: h?.text ?? null } }
+    }
     const [company] = await c.wikidata.companies([companyId], reqId)
-    return company ? compute(company, ctx) : { ok: false, reason: 'company_not_found' }
+    if (!company) return { ok: false, reason: 'company_not_found' }
+    const out = await compute(company, ctx)
+    if (!out.ok) return out
+    const h = await ctx.horoscopes.get(out.result.sign) // already resolved: compute used it
+    return { ok: true, result: { ...out.result, company_name: company.name, horoscope_text: h?.text ?? null } }
   }
 
   // The market-cap ranking of the day: from the cache, else from Wikidata (5-10 s, and rate limited) and then stored.

@@ -9,6 +9,7 @@ import Fastify from 'fastify'
 import swagger from '@fastify/swagger'
 import swaggerUi from '@fastify/swagger-ui'
 import { dailyClient } from './horoscope.ts'
+import { documented, examples } from './examples.ts'
 import { SIGNS } from './signs.ts'
 import type { FetchDaily } from './types/fetch-daily.ts'
 import type { Sign } from './types/sign.ts'
@@ -59,7 +60,7 @@ export async function buildApp(opts: { logger?: boolean; fetchDaily?: FetchDaily
       userAgent: process.env.HOROSCOPE_USER_AGENT,
       timeoutMs: Number(process.env.HOROSCOPE_TIMEOUT_MS ?? 10000),
     })
-  const app = Fastify({ logger: opts.logger ?? false, requestIdHeader: 'x-request-id', genReqId: () => randomUUID() })
+  const app = Fastify({ logger: opts.logger ?? false, requestIdHeader: 'x-request-id', genReqId: () => randomUUID(), ajv: { customOptions: { keywords: ['example'] } } })
 
   await app.register(swagger, {
     openapi: { info: { title: 'horoscope-adapter', version: '0.1.0', description: 'Adapter service of the Signals area: horoscope source -> normalised daily horoscope JSON.' } },
@@ -83,7 +84,7 @@ export async function buildApp(opts: { logger?: boolean; fetchDaily?: FetchDaily
 
   app.get('/health', { schema: { hide: true } }, async () => ({ status: 'ok' }))
   app.get('/openapi.json', { schema: { hide: true } }, async () => app.swagger())
-  app.get<{ Querystring: { sign: Sign } }>('/horoscopes/daily', { schema: dailySchema }, async (req) => fetchDaily(req.query.sign))
+  app.get<{ Querystring: { sign: Sign } }>('/horoscopes/daily', { schema: documented(dailySchema, examples.daily) }, async (req) => fetchDaily(req.query.sign))
 
   return app
 }

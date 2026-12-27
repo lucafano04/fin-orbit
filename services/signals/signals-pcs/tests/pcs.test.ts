@@ -30,7 +30,7 @@ describe('GET /signals/:company_id', () => {
     calls.length = 0
     const second = await app.inject({ url: '/signals/Q312' })
     expect(second.json()).toMatchObject({ company_id: 'Q312', signal: 'buy', sign: 'taurus', cached: true })
-    expect(calls).toEqual([`cache.getSignal:Q312/${TODAY}`]) // nothing else is touched
+    expect(calls).toEqual([`cache.getSignal:Q312/${TODAY}`, `cache.getHoroscope:taurus/${TODAY}`]) // only the cache: no source, no recomputation
   })
 
   it('a cached horoscope of the sign spares the source call', async () => {
@@ -105,6 +105,37 @@ describe('GET /signals/:company_id', () => {
     const r = await app.inject({ url })
     expect([r.statusCode, r.json().error.code]).toEqual([422, 'validation_error'])
     expect(calls).toEqual([])
+  })
+})
+
+describe('GET /signals/:company_id: company name and horoscope text', () => {
+  const both = (r: { json(): any }) => [r.json().company_name, r.json().horoscope_text]
+  const expected = ['Apple Inc.', 'Great success for taurus today.']
+
+  it('are there when computed and again from the cache, and the name is stored', async () => {
+    const { app, signals } = await setup({ companies: [apple] })
+    expect(both(await app.inject({ url: '/signals/Q312' }))).toEqual(expected)
+    expect(signals.get(`Q312/${TODAY}`)?.company_name).toBe('Apple Inc.')
+    expect(both(await app.inject({ url: '/signals/Q312' }))).toEqual(expected)
+  })
+  it('are null for an old signal without a name whose horoscope is gone', async () => {
+    const { app, signals, horoscopes } = await setup({ companies: [apple] })
+    await app.inject({ url: '/signals/Q312' })
+    signals.set(`Q312/${TODAY}`, { ...signals.get(`Q312/${TODAY}`)!, company_name: null })
+    horoscopes.clear()
+    expect(both(await app.inject({ url: '/signals/Q312' }))).toEqual([null, null])
+  })
+  it('names longer than the cache accepts are cut, so the signal is still stored', async () => {
+    const long = 'n'.repeat(250) // the longest label Wikidata allows; signals-data-service takes 200
+    const { app, signals } = await setup({ companies: [company('Q312', long, '1975-05-19', long)] })
+    await app.inject({ url: '/signals/Q312' })
+    const stored = signals.get(`Q312/${TODAY}`)
+    expect([stored?.company_name?.length, stored?.ceo_name?.length]).toEqual([200, 200])
+  })
+  it('the text is there even with the cache service down', async () => {
+    const { app, state } = await setup({ companies: [apple] })
+    state.cacheDown = true
+    expect(both(await app.inject({ url: '/signals/Q312' }))).toEqual(expected)
   })
 })
 

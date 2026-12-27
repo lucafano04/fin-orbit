@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 from typing import Optional
 
-import httpx
+import httpx2
 
 from app.core.config import ESA_RISK_LIST_URL, UPSTREAM_TIMEOUT_SECONDS
 from app.schemas.neo import RiskObject
@@ -90,10 +90,10 @@ def parse_esa_risk_list(raw_text: str) -> tuple[datetime, list[RiskObject]]:
 
 async def fetch_esa_risk_list() -> tuple[datetime, list[RiskObject]]:
     try:
-        async with httpx.AsyncClient(timeout=UPSTREAM_TIMEOUT_SECONDS) as client:
+        async with httpx2.AsyncClient(timeout=UPSTREAM_TIMEOUT_SECONDS) as client:
             resp = await client.get(ESA_RISK_LIST_URL)
             resp.raise_for_status()
-    except httpx.HTTPError as exc:
+    except httpx2.HTTPError as exc:
         raise UpstreamError(f"ESA NEOCC unreachable or returned error: {exc}") from exc
 
     return parse_esa_risk_list(resp.text)

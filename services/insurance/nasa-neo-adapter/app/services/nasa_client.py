@@ -3,7 +3,7 @@ from typing import Optional
 import logging
 import time
 
-import httpx
+import httpx2
 
 from app.core.config import NASA_API_KEY, NASA_FEED_URL, UPSTREAM_TIMEOUT_SECONDS
 from app.schemas.neo import CloseApproachObject
@@ -133,12 +133,12 @@ async def fetch_close_approaches(
     }
     try:
         _check_rate_limit_block()
-        async with httpx.AsyncClient(timeout=UPSTREAM_TIMEOUT_SECONDS) as client:
+        async with httpx2.AsyncClient(timeout=UPSTREAM_TIMEOUT_SECONDS) as client:
             resp = await client.get(NASA_FEED_URL, params=params)
             _update_rate_limit_state(resp)
             resp.raise_for_status()
             data = resp.json()
-    except (httpx.HTTPError, ValueError) as exc:
+    except (httpx2.HTTPError, ValueError) as exc:
         raise UpstreamError(f"NASA NeoWs unreachable or returned error: {exc}") from exc
 
     return parse_nasa_feed(data)

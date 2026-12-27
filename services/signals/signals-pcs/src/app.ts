@@ -11,6 +11,7 @@ import { randomUUID } from 'node:crypto'
 import Fastify from 'fastify'
 import swagger from '@fastify/swagger'
 import swaggerUi from '@fastify/swagger-ui'
+import { documented, examples } from './examples.ts'
 import { createFlow, MAX_FAVOURITES } from './flow.ts'
 import type { Clients } from './types/clients.ts'
 import type { SkipReason } from './types/skip-reason.ts'
@@ -59,10 +60,20 @@ const companySchema = {
   description:
     'Orchestration: cache -> wikidata-adapter (current CEO and birth date) -> zodiac sign -> cache/horoscope-adapter -> sentiment-service -> cache. ' +
     '404 `not_found`: the QID is not a business on Wikidata. 422 `ceo_not_found` / `birth_date_unknown`: no signal can be built for it. ' +
+    '`company_name` and `horoscope_text` (the text that was analysed) can be null. ' +
     'Cold calls take several seconds (Wikidata); cached ones are instant.',
   params: { type: 'object', required: ['company_id'], properties: { company_id: companyId } },
   response: {
-    200: { type: 'object', required: ['disclaimer', ...resultRequired], properties: { disclaimer: { type: 'string' }, ...resultProps } },
+    200: {
+      type: 'object',
+      required: ['disclaimer', ...resultRequired, 'company_name', 'horoscope_text'],
+      properties: {
+        disclaimer: { type: 'string' },
+        ...resultProps,
+        company_name: { type: 'string', nullable: true, examples: ['Apple Inc.'] },
+        horoscope_text: { type: 'string', nullable: true, description: 'The horoscope that was analysed; null when it is no longer cached' },
+      },
+    },
     404: errorSchema,
     422: errorSchema,
     502: errorSchema,
@@ -178,7 +189,7 @@ const UNAVAILABLE: Record<Exclude<SkipReason, 'company_not_found'>, string> = {
 }
 
 export async function buildApp(opts: { logger?: boolean; clients: Clients; now?: () => Date }) {
-  const app = Fastify({ logger: opts.logger ?? false, requestIdHeader: 'x-request-id', genReqId: () => randomUUID() })
+  const app = Fastify({ logger: opts.logger ?? false, requestIdHeader: 'x-request-id', genReqId: () => randomUUID(), ajv: { customOptions: { keywords: ['example'] } } })
   const flow = createFlow(opts.clients, opts.now ?? (() => new Date()), { warn: (obj, msg) => app.log.warn(obj as object, msg) })
 
   await app.register(swagger, {
@@ -207,9 +218,9 @@ export async function buildApp(opts: { logger?: boolean; clients: Clients; now?:
   app.get('/health', { schema: { hide: true } }, async () => ({ status: 'ok' }))
   app.get('/openapi.json', { schema: { hide: true } }, async () => app.swagger())
 
-  app.get<{ Querystring: { limit: number } }>('/signals/top', { schema: topSchema }, async (req) => ({ disclaimer: DISCLAIMER, ...(await flow.top(req.query.limit, req.id)) }))
+  app.get<{ Querystring: { limit: number } }>('/signals/top', { schema: documented(topSchema, examples.top) }, async (req) => ({ disclaimer: DISCLAIMER, ...(await flow.top(req.query.limit, req.id)) }))
 
-  app.get<{ Params: { company_id: string } }>('/signals/:company_id', { schema: companySchema }, async (req, reply) => {
+  app.get<{ Params: { company_id: string } }>('/signals/:company_id', { schema: documented(companySchema, examples.company) }, async (req, reply) => {
     const out = await flow.forCompany(req.params.company_id, req.id)
     if (out.ok) return { disclaimer: DISCLAIMER, ...out.result }
     if (out.reason === 'company_not_found') return reply.status(404).send(envelope(req.id, 'not_found', 'company not found on Wikidata (or not a business)'))
@@ -227,16 +238,16 @@ export async function buildApp(opts: { logger?: boolean; clients: Clients; now?:
       req.user = user
     })
 
-    priv.get('/favourites', { schema: listFavouritesSchema }, async (req) => ({ disclaimer: DISCLAIMER, items: await flow.listFavourites(req.user!.id, req.id) }))
+    priv.get('/favourites', { schema: documented(listFavouritesSchema, examples.listFavourites) }, async (req) => ({ disclaimer: DISCLAIMER, items: await flow.listFavourites(req.user!.id, req.id) }))
 
-    priv.put<{ Params: { company_id: string } }>('/favourites/:company_id', { schema: addFavouriteSchema }, async (req, reply) => {
+    priv.put<{ Params: { company_id: string } }>('/favourites/:company_id', { schema: documented(addFavouriteSchema, examples.addFavourite) }, async (req, reply) => {
       const out = await flow.addFavourite(req.user!.id, req.params.company_id, req.id)
       if (out.ok) return out.favourite
       if (out.reason === 'company_not_found') return reply.status(404).send(envelope(req.id, 'not_found', 'company not found on Wikidata (or not a business)'))
       return reply.status(409).send(envelope(req.id, 'favourites_limit_reached', `at most ${MAX_FAVOURITES} favourites per user`))
     })
 
-    priv.delete<{ Params: { company_id: string } }>('/favourites/:company_id', { schema: removeFavouriteSchema }, async (req, reply) => {
+    priv.delete<{ Params: { company_id: string } }>('/favourites/:company_id', { schema: documented(removeFavouriteSchema, examples.removeFavourite) }, async (req, reply) => {
       await flow.removeFavourite(req.user!.id, req.params.company_id, req.id)
       return reply.status(204).send()
     })

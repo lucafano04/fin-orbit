@@ -26,6 +26,8 @@ CREATE TABLE IF NOT EXISTS signals (
   computed_at     TIMESTAMPTZ      NOT NULL DEFAULT now(),
   PRIMARY KEY (company_id, day)
 );
+-- added after the table: this also upgrades the databases that already exist
+ALTER TABLE signals ADD COLUMN IF NOT EXISTS company_name TEXT;
 -- the user's own list of followed companies. user_id is the uuid of user-data-service (another database: no foreign key)
 CREATE TABLE IF NOT EXISTS favourites (
   user_id       UUID        NOT NULL,

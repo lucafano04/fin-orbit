@@ -52,25 +52,67 @@ export function buildTopQuery(since: Date): string {
 }`
 }
 
-export function sparqlClient(opts: { endpoint?: string; userAgent?: string; timeoutMs?: number } = {}): RunQuery {
-  const { endpoint = 'https://query.wikidata.org/sparql', userAgent = 'fin-orbit-wikidata-adapter/0.1 (university project)', timeoutMs = 20000 } = opts
+// Wikidata's query service is the weakest link of the whole application: measured 2026-11-30 it answered 429 (rate limit),
+// 502 (after 11 s) and plain timeouts within a few minutes. Those statuses are worth a retry; anything else (400 = our bug,
+// 403 = banned, ...) is not. Retries stay inside `budgetMs` in total, which must be below the timeout of the caller
+// (signals-pcs waits 25 s for /companies and 50 s for /companies/top, which makes two queries).
+const RETRY_STATUSES = new Set([429, 502, 503, 504])
+const MAX_WAIT_MS = 5000 // never wait longer than this, even if Retry-After asks for it
+const MIN_ATTEMPT_MS = 3000 // do not start another attempt with less than this left
+
+export function sparqlClient(
+  opts: {
+    endpoint?: string
+    userAgent?: string
+    timeoutMs?: number // per attempt
+    budgetMs?: number // for all attempts and waits together
+    maxRetries?: number
+    fetchImpl?: typeof fetch
+    sleep?: (ms: number) => Promise<void>
+    now?: () => number
+  } = {},
+): RunQuery {
+  const {
+    endpoint = 'https://query.wikidata.org/sparql',
+    userAgent = 'fin-orbit-wikidata-adapter/0.1 (university project)',
+    timeoutMs = 20000,
+    budgetMs = 22000,
+    maxRetries = 2,
+    fetchImpl = fetch,
+    sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)),
+    now = Date.now,
+  } = opts
+  const waitFor = (res: Response, attempt: number) => {
+    const retryAfter = Number(res.headers.get('retry-after')) // seconds; absent or a date -> NaN -> our own back-off
+    return Math.min(MAX_WAIT_MS, Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter * 1000 : 1000 * 2 ** attempt)
+  }
   return async (sparql) => {
-    let res: Response
-    try {
-      res = await fetch(endpoint, {
-        method: 'POST',
-        headers: { accept: 'application/sparql-results+json', 'content-type': 'application/x-www-form-urlencoded', 'user-agent': userAgent },
-        body: new URLSearchParams({ query: sparql }),
-        signal: AbortSignal.timeout(timeoutMs),
-      })
-    } catch (err) {
-      throw new UpstreamError(err instanceof Error && err.name === 'TimeoutError' ? 'wikidata timed out' : 'wikidata unreachable')
-    }
-    if (!res.ok) throw new UpstreamError(`wikidata responded ${res.status}`)
-    try {
-      return (await res.json()).results.bindings as Binding[]
-    } catch {
-      throw new UpstreamError('wikidata returned an unreadable response')
+    const started = now()
+    for (let attempt = 0; ; attempt++) {
+      let res: Response
+      try {
+        res = await fetchImpl(endpoint, {
+          method: 'POST',
+          headers: { accept: 'application/sparql-results+json', 'content-type': 'application/x-www-form-urlencoded', 'user-agent': userAgent },
+          body: new URLSearchParams({ query: sparql }),
+          signal: AbortSignal.timeout(Math.max(1, Math.min(timeoutMs, budgetMs - (now() - started)))),
+        })
+      } catch (err) {
+        throw new UpstreamError(err instanceof Error && err.name === 'TimeoutError' ? 'wikidata timed out' : 'wikidata unreachable')
+      }
+      if (res.ok) {
+        try {
+          return (await res.json()).results.bindings as Binding[]
+        } catch {
+          throw new UpstreamError('wikidata returned an unreadable response')
+        }
+      }
+      const wait = waitFor(res, attempt)
+      if (RETRY_STATUSES.has(res.status) && attempt < maxRetries && budgetMs - (now() - started) - wait >= MIN_ATTEMPT_MS) {
+        await sleep(wait)
+        continue
+      }
+      throw new UpstreamError(`wikidata responded ${res.status}`)
     }
   }
 }

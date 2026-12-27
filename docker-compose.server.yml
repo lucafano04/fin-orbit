@@ -1,0 +1,72 @@
+# Server mode: used on the machine where Apache terminates HTTPS and proxies to this stack.
+#   docker compose -f docker-compose.yml -f docker-compose.server.yml up -d --build      (deploy/server-deploy.sh does it)
+# or put COMPOSE_FILE=docker-compose.yml:docker-compose.server.yml in the .env of that checkout.
+#
+# What changes with respect to the development setup:
+#  - the ONLY port that is published is the nginx HTTPS port, and only on the loopback interface (127.0.0.1:${HTTPS_PORT}),
+#    where Apache connects. Everything else is closed: auth-service, user-data-service, insurance and the signals dev ports
+#    must never be reachable from the internet (no TLS, no auth in front of them).
+#  - every service restarts by itself (`unless-stopped`): after a reboot of the machine, or a crash, the stack comes back; a
+#    service that starts before its database simply fails, is restarted and finds it ready.
+#  - container logs are rotated (3 x 10 MB per container): Docker's default keeps them forever and fills the disk.
+#  - every environment (prod, dev, ...) is its own checkout with its own .env: COMPOSE_PROJECT_NAME (separate containers,
+#    network and volumes) and HTTPS_PORT (e.g. 8480 prod, 8481 dev) differ, so they can live side by side.
+#  - nginx keeps its self-signed certificate: it is only spoken to by Apache on 127.0.0.1. The public certificate belongs to Apache.
+#
+# A NEW SERVICE must be added here: `<<: *server` (restart + logs) and, if it publishes a port, `ports: !reset []`.
+# (deploy/server-deploy.sh refuses to start while anything listens on a non-loopback address.)
+x-server: &server
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: "3"
+
+services:
+  nginx:
+    <<: *server
+    ports: !override
+      - "127.0.0.1:${HTTPS_PORT:-8443}:443"
+  postgres:
+    <<: *server
+
+  auth-service:
+    <<: *server
+    ports: !reset []
+  user-data-service:
+    <<: *server
+    ports: !reset []
+
+  insurance-pcs:
+    <<: *server
+    ports: !reset []
+  premium-service:
+    <<: *server
+    ports: !reset []
+  esa-neo-adapter:
+    <<: *server
+    ports: !reset []
+  nasa-neo-adapter:
+    <<: *server
+    ports: !reset []
+  insurance-data-service:
+    <<: *server
+    ports: !reset []
+  policy-pdf-service:
+    <<: *server
+    ports: !reset []
+
+  wikidata-adapter:
+    <<: *server
+    ports: !reset []
+  horoscope-adapter:
+    <<: *server
+    ports: !reset []
+  sentiment-service:
+    <<: *server
+  signals-data-service:
+    <<: *server
+  signals-pcs:
+    <<: *server
+    ports: !reset []

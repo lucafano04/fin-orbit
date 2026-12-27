@@ -1,5 +1,6 @@
 from datetime import datetime, timedelta, timezone
 
+import httpx2
 import jwt
 from fastapi import HTTPException
 from fastapi.security import HTTPBearer
@@ -17,14 +18,35 @@ from app.core.config import (
 )
 
 bearer_scheme = HTTPBearer()
-jwks_client = PyJWKClient(TELEGRAM_JWKS_URL)
+
+
+class TelegramJWKClient(PyJWKClient):
+    """PyJWKClient that can read Telegram's answer.
+
+    Telegram's JWKS endpoint gzips its body about half the time, whatever the request says (an "Accept-Encoding:
+    identity" header does not stop it), and PyJWKClient reads the raw bytes: json.load failed with a UnicodeDecodeError
+    and the login answered 500. httpx2 unzips the body; anything it cannot read is a PyJWKClientConnectionError, which
+    verify_telegram_id_token turns into a 502.
+    """
+
+    def fetch_data(self):
+        try:
+            response = httpx2.get(self.uri, timeout=self.timeout)
+            response.raise_for_status()
+            jwk_set = response.json()
+        except (httpx2.HTTPError, ValueError) as e:
+            raise jwt.PyJWKClientConnectionError(f'Fail to fetch data from the url, err: "{e}"') from e
+        if self.jwk_set_cache is not None:
+            self.jwk_set_cache.put(jwk_set)
+        return jwk_set
+
+
+jwks_client = TelegramJWKClient(TELEGRAM_JWKS_URL)
 
 
 def verify_telegram_id_token(id_token: str) -> dict:
     try:
-        # print(f"Verifying Telegram id_token: {id_token}")
         signing_key = jwks_client.get_signing_key_from_jwt(id_token)
-        # print(f"Telegram signing key: {signing_key.key}")
         return jwt.decode(
             id_token,
             signing_key.key,
@@ -32,6 +54,8 @@ def verify_telegram_id_token(id_token: str) -> dict:
             audience=TELEGRAM_CLIENT_ID,
             issuer=TELEGRAM_ISSUER,
         )
+    except jwt.PyJWKClientConnectionError as e:
+        raise HTTPException(status_code=502, detail=f"Unable to verify Telegram id_token: {e}")
     except jwt.PyJWTError as e:
         raise HTTPException(status_code=401, detail=f"Invalid Telegram id_token: {e}")
 

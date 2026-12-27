@@ -1,0 +1,801 @@
+{
+    "openapi": "3.1.0",
+    "info": {
+        "title": "Insurance Premium Service",
+        "version": "0.1.0"
+    },
+    "paths": {
+        "/calculate-esa": {
+            "post": {
+                "tags": [
+                    "Premium"
+                ],
+                "summary": "Calculate Esa",
+                "description": "Calculate the insurance for the given ESA coverage request.",
+                "operationId": "calculate_esa_calculate_esa_post",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/EsaCoverage"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/EsaCoverageResponse"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Validation error or policy error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                },
+                                "examples": {
+                                    "past_date": {
+                                        "summary": "impact date is in the past",
+                                        "value": {
+                                            "error_code": "PAST_DATE_ERROR",
+                                            "detail": "65803: date 1988-10-30 06:42:12+00:00 is in the past"
+                                        }
+                                    },
+                                    "insurance_type": {
+                                        "summary": "insurance type not valid",
+                                        "value": {
+                                            "error_code": "INSURANCE_TYPE_ERROR",
+                                            "detail": "Insurance type not valid."
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HTTPValidationError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/calculate-nasa": {
+            "post": {
+                "tags": [
+                    "Premium"
+                ],
+                "summary": "Calculate Nasa",
+                "description": "Calculate the insurance for the given NASA coverage request.",
+                "operationId": "calculate_nasa_calculate_nasa_post",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/NasaCoverage"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/NasaCoverageResponse"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Validation error or policy error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                },
+                                "examples": {
+                                    "past_date": {
+                                        "summary": "impact date is in the past",
+                                        "value": {
+                                            "error_code": "PAST_DATE_ERROR",
+                                            "detail": "65803: date 1988-10-30 06:42:12+00:00 is in the past"
+                                        }
+                                    },
+                                    "insurance_type": {
+                                        "summary": "insurance type not valid",
+                                        "value": {
+                                            "error_code": "INSURANCE_TYPE_ERROR",
+                                            "detail": "Insurance type not valid."
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HTTPValidationError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/health": {
+            "get": {
+                "tags": [
+                    "Health"
+                ],
+                "summary": "Health",
+                "operationId": "health_health_get",
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {}
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "components": {
+        "schemas": {
+            "ErrorResponse": {
+                "properties": {
+                    "error_code": {
+                        "type": "string",
+                        "title": "Error Code"
+                    },
+                    "detail": {
+                        "type": "string",
+                        "title": "Detail"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "error_code",
+                    "detail"
+                ],
+                "title": "ErrorResponse"
+            },
+            "EsaCoverage": {
+                "properties": {
+                    "items": {
+                        "items": {
+                            "$ref": "#/components/schemas/EsaCoverageItem"
+                        },
+                        "type": "array",
+                        "minItems": 1,
+                        "title": "Items"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "items"
+                ],
+                "title": "EsaCoverage"
+            },
+            "EsaCoverageItem": {
+                "properties": {
+                    "insurance_type": {
+                        "type": "string",
+                        "enum": [
+                            "exact",
+                            "cum"
+                        ],
+                        "title": "Insurance Type"
+                    },
+                    "coverage_amount": {
+                        "type": "number",
+                        "maximum": 55000000.0,
+                        "exclusiveMinimum": 0.0,
+                        "title": "Coverage Amount"
+                    },
+                    "coverage_type": {
+                        "type": "integer",
+                        "maximum": 3.0,
+                        "exclusiveMinimum": 0.0,
+                        "title": "Coverage Type",
+                        "description": "Different coverage (1: Person, 2: Building, 3: Event)"
+                    },
+                    "object": {
+                        "$ref": "#/components/schemas/EsaRiskObject"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "insurance_type",
+                    "coverage_amount",
+                    "coverage_type",
+                    "object"
+                ],
+                "title": "EsaCoverageItem"
+            },
+            "EsaCoverageResponse": {
+                "properties": {
+                    "total_premium": {
+                        "type": "number",
+                        "title": "Total Premium"
+                    },
+                    "coverage_start_date": {
+                        "type": "string",
+                        "format": "date",
+                        "title": "Coverage Start Date",
+                        "description": "Start date of the insurance coverage"
+                    },
+                    "coverage_end_date": {
+                        "type": "string",
+                        "format": "date",
+                        "title": "Coverage End Date",
+                        "description": "End date of the insurance coverage"
+                    },
+                    "items": {
+                        "items": {
+                            "$ref": "#/components/schemas/EsaCoverageResponseItem"
+                        },
+                        "type": "array",
+                        "minItems": 1,
+                        "title": "Items"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "total_premium",
+                    "coverage_start_date",
+                    "coverage_end_date",
+                    "items"
+                ],
+                "title": "EsaCoverageResponse"
+            },
+            "EsaCoverageResponseItem": {
+                "properties": {
+                    "insurance_type": {
+                        "type": "string",
+                        "enum": [
+                            "exact",
+                            "cum"
+                        ],
+                        "title": "Insurance Type"
+                    },
+                    "coverage_amount": {
+                        "type": "number",
+                        "maximum": 55000000.0,
+                        "exclusiveMinimum": 0.0,
+                        "title": "Coverage Amount"
+                    },
+                    "coverage_type": {
+                        "type": "integer",
+                        "maximum": 3.0,
+                        "exclusiveMinimum": 0.0,
+                        "title": "Coverage Type",
+                        "description": "Different coverage (1: Person, 2: Building, 3: Event)"
+                    },
+                    "coverage_start_date": {
+                        "type": "string",
+                        "format": "date",
+                        "title": "Coverage Start Date",
+                        "description": "Start date of the insurance coverage"
+                    },
+                    "coverage_end_date": {
+                        "type": "string",
+                        "format": "date",
+                        "title": "Coverage End Date",
+                        "description": "End date of the insurance coverage"
+                    },
+                    "premium": {
+                        "type": "number",
+                        "title": "Premium"
+                    },
+                    "object": {
+                        "$ref": "#/components/schemas/EsaRiskObject"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "insurance_type",
+                    "coverage_amount",
+                    "coverage_type",
+                    "coverage_start_date",
+                    "coverage_end_date",
+                    "premium",
+                    "object"
+                ],
+                "title": "EsaCoverageResponseItem"
+            },
+            "EsaRiskObject": {
+                "properties": {
+                    "designation": {
+                        "type": "string",
+                        "title": "Designation",
+                        "examples": [
+                            "65803"
+                        ]
+                    },
+                    "name": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Name",
+                        "examples": [
+                            "Didymos"
+                        ]
+                    },
+                    "diameter_m": {
+                        "anyOf": [
+                            {
+                                "type": "number"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Diameter M",
+                        "examples": [
+                            1100.0
+                        ]
+                    },
+                    "diameter_estimated": {
+                        "type": "boolean",
+                        "title": "Diameter Estimated",
+                        "examples": [
+                            true
+                        ]
+                    },
+                    "vi_max_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "title": "Vi Max At",
+                        "examples": [
+                            "1988-10-30T06:42:12Z"
+                        ]
+                    },
+                    "impact_probability_max": {
+                        "type": "number",
+                        "maximum": 1.0,
+                        "minimum": 0.0,
+                        "title": "Impact Probability Max",
+                        "examples": [
+                            0.28064212
+                        ]
+                    },
+                    "palermo_scale_max": {
+                        "anyOf": [
+                            {
+                                "type": "number"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Palermo Scale Max",
+                        "examples": [
+                            6.79
+                        ]
+                    },
+                    "torino_scale": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Torino Scale",
+                        "examples": [
+                            10
+                        ]
+                    },
+                    "velocity_km_s": {
+                        "anyOf": [
+                            {
+                                "type": "number"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Velocity Km S",
+                        "examples": [
+                            9.911
+                        ]
+                    },
+                    "years_range": {
+                        "type": "string",
+                        "title": "Years Range",
+                        "examples": [
+                            "1984-2077"
+                        ]
+                    },
+                    "impact_probability_cum": {
+                        "type": "number",
+                        "maximum": 1.0,
+                        "minimum": 0.0,
+                        "title": "Impact Probability Cum",
+                        "examples": [
+                            0.7003451
+                        ]
+                    },
+                    "palermo_scale_cum": {
+                        "anyOf": [
+                            {
+                                "type": "number"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Palermo Scale Cum",
+                        "examples": [
+                            7.69
+                        ]
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "designation",
+                    "diameter_estimated",
+                    "vi_max_at",
+                    "impact_probability_max",
+                    "years_range",
+                    "impact_probability_cum"
+                ],
+                "title": "EsaRiskObject"
+            },
+            "HTTPValidationError": {
+                "properties": {
+                    "detail": {
+                        "items": {
+                            "$ref": "#/components/schemas/ValidationError"
+                        },
+                        "type": "array",
+                        "title": "Detail"
+                    }
+                },
+                "type": "object",
+                "title": "HTTPValidationError"
+            },
+            "NasaCloseApproachObject": {
+                "properties": {
+                    "neo_id": {
+                        "type": "string",
+                        "title": "Neo Id",
+                        "examples": [
+                            "2101955"
+                        ]
+                    },
+                    "name": {
+                        "type": "string",
+                        "title": "Name",
+                        "examples": [
+                            "101955 Bennu (1999 RQ36)"
+                        ]
+                    },
+                    "is_potentially_hazardous": {
+                        "type": "boolean",
+                        "title": "Is Potentially Hazardous",
+                        "examples": [
+                            true
+                        ]
+                    },
+                    "estimated_diameter_m_min": {
+                        "anyOf": [
+                            {
+                                "type": "number"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Estimated Diameter M Min",
+                        "examples": [
+                            241.3
+                        ]
+                    },
+                    "estimated_diameter_m_max": {
+                        "anyOf": [
+                            {
+                                "type": "number"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Estimated Diameter M Max",
+                        "examples": [
+                            539.56
+                        ]
+                    },
+                    "close_approach_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "title": "Close Approach At",
+                        "examples": [
+                            "2049-03-07T19:37:00Z"
+                        ]
+                    },
+                    "miss_distance_km": {
+                        "anyOf": [
+                            {
+                                "type": "number"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Miss Distance Km",
+                        "examples": [
+                            27370848.64
+                        ]
+                    },
+                    "miss_distance_lunar": {
+                        "anyOf": [
+                            {
+                                "type": "number"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Miss Distance Lunar",
+                        "examples": [
+                            71.17
+                        ]
+                    },
+                    "relative_velocity_km_s": {
+                        "anyOf": [
+                            {
+                                "type": "number"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Relative Velocity Km S",
+                        "examples": [
+                            4.47
+                        ]
+                    },
+                    "orbiting_body": {
+                        "type": "string",
+                        "title": "Orbiting Body",
+                        "default": "Earth",
+                        "examples": [
+                            "Earth"
+                        ]
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "neo_id",
+                    "name",
+                    "is_potentially_hazardous",
+                    "close_approach_at"
+                ],
+                "title": "NasaCloseApproachObject"
+            },
+            "NasaCoverage": {
+                "properties": {
+                    "coverage_amount": {
+                        "type": "number",
+                        "maximum": 55000000.0,
+                        "exclusiveMinimum": 0.0,
+                        "title": "Coverage Amount"
+                    },
+                    "coverage_type": {
+                        "type": "integer",
+                        "maximum": 3.0,
+                        "exclusiveMinimum": 0.0,
+                        "title": "Coverage Type",
+                        "description": "Different coverage (1: Person, 2: Building, 3: Event)"
+                    },
+                    "coverage_start_date": {
+                        "type": "string",
+                        "format": "date-time",
+                        "title": "Coverage Start Date",
+                        "description": "Start date of the insurance coverage"
+                    },
+                    "coverage_end_date": {
+                        "type": "string",
+                        "format": "date-time",
+                        "title": "Coverage End Date",
+                        "description": "End date of the insurance coverage"
+                    },
+                    "duration_days": {
+                        "type": "integer",
+                        "maximum": 7.0,
+                        "exclusiveMinimum": 0.0,
+                        "title": "Duration Days",
+                        "description": "Duration of the insurance coverage in days. Maximum 7 days."
+                    },
+                    "items": {
+                        "items": {
+                            "$ref": "#/components/schemas/NasaCoverageItem"
+                        },
+                        "type": "array",
+                        "minItems": 1,
+                        "title": "Items"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "coverage_amount",
+                    "coverage_type",
+                    "coverage_start_date",
+                    "coverage_end_date",
+                    "duration_days",
+                    "items"
+                ],
+                "title": "NasaCoverage"
+            },
+            "NasaCoverageItem": {
+                "properties": {
+                    "insurance_type": {
+                        "type": "string",
+                        "const": "range",
+                        "title": "Insurance Type"
+                    },
+                    "object": {
+                        "$ref": "#/components/schemas/NasaCloseApproachObject"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "insurance_type",
+                    "object"
+                ],
+                "title": "NasaCoverageItem"
+            },
+            "NasaCoverageResponse": {
+                "properties": {
+                    "total_premium": {
+                        "type": "number",
+                        "title": "Total Premium"
+                    },
+                    "coverage_amount": {
+                        "type": "number",
+                        "maximum": 55000000.0,
+                        "exclusiveMinimum": 0.0,
+                        "title": "Coverage Amount"
+                    },
+                    "coverage_type": {
+                        "type": "integer",
+                        "maximum": 3.0,
+                        "exclusiveMinimum": 0.0,
+                        "title": "Coverage Type",
+                        "description": "Different coverage (1: Person, 2: Building, 3: Event)"
+                    },
+                    "coverage_start_date": {
+                        "type": "string",
+                        "format": "date",
+                        "title": "Coverage Start Date",
+                        "description": "Start date of the insurance coverage"
+                    },
+                    "coverage_end_date": {
+                        "type": "string",
+                        "format": "date",
+                        "title": "Coverage End Date",
+                        "description": "End date of the insurance coverage"
+                    },
+                    "duration_days": {
+                        "type": "integer",
+                        "maximum": 7.0,
+                        "exclusiveMinimum": 0.0,
+                        "title": "Duration Days",
+                        "description": "Duration of the insurance coverage in days. Maximum 7 days."
+                    },
+                    "items": {
+                        "items": {
+                            "$ref": "#/components/schemas/NasaCoverageResponseItem"
+                        },
+                        "type": "array",
+                        "minItems": 1,
+                        "title": "Items"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "total_premium",
+                    "coverage_amount",
+                    "coverage_type",
+                    "coverage_start_date",
+                    "coverage_end_date",
+                    "duration_days",
+                    "items"
+                ],
+                "title": "NasaCoverageResponse"
+            },
+            "NasaCoverageResponseItem": {
+                "properties": {
+                    "insurance_type": {
+                        "type": "string",
+                        "const": "range",
+                        "title": "Insurance Type"
+                    },
+                    "premium": {
+                        "type": "number",
+                        "title": "Premium"
+                    },
+                    "object": {
+                        "$ref": "#/components/schemas/NasaCloseApproachObject"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "insurance_type",
+                    "premium",
+                    "object"
+                ],
+                "title": "NasaCoverageResponseItem"
+            },
+            "ValidationError": {
+                "properties": {
+                    "loc": {
+                        "items": {
+                            "anyOf": [
+                                {
+                                    "type": "string"
+                                },
+                                {
+                                    "type": "integer"
+                                }
+                            ]
+                        },
+                        "type": "array",
+                        "title": "Location"
+                    },
+                    "msg": {
+                        "type": "string",
+                        "title": "Message"
+                    },
+                    "type": {
+                        "type": "string",
+                        "title": "Error Type"
+                    },
+                    "input": {
+                        "title": "Input"
+                    },
+                    "ctx": {
+                        "type": "object",
+                        "title": "Context"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "loc",
+                    "msg",
+                    "type"
+                ],
+                "title": "ValidationError"
+            }
+        }
+    }
+}
