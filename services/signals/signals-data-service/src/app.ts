@@ -1,12 +1,5 @@
-// signals-data-service (Data layer, Signals area, port 8203): PostgreSQL cache of the horoscope of each sign
-// of the final signal of each company and of the market-cap ranking, one entry per day, plus the favourite companies
-// of each user (their own data, keyed by the user uuid). It never calls external APIs: the PCS decides
-// on a miss (GET -> 404), fetches through the adapters, then stores (PUT). Not exposed by nginx.
-//   npm run dev        -> http://localhost:8203 (needs DATABASE_URL, e.g. postgresql://signals:<pw>@localhost:5432/signals)
-//   npm test           -> API tests on an in-memory store; set TEST_DATABASE_URL to also test the real SQL
-//   npm run openapi    -> regenerate docs/api/signals-data-service.openapi.json (commit it when the API changes)
-//   curl -X PUT localhost:8203/horoscopes/aries/2026-11-27 -H 'Content-Type: application/json' -d '{"text":"A busy day."}'
-//   curl localhost:8203/horoscopes/aries/2026-11-27
+// signals-data-service, port 8203. Needs DATABASE_URL
+// Cache of horoscopes, signals and ranking, plus the favourites of the users
 import { randomUUID } from 'node:crypto'
 import Fastify from 'fastify'
 import swagger from '@fastify/swagger'

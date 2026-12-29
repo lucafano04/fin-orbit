@@ -1,4 +1,4 @@
-// The zodiac wheel: the twelve signs (in the order horoscope-adapter names them), their symbols, and where things sit.
+// signs, symbols and positions of the zodiac wheel
 import type { SignalValue } from './types/signal-value'
 
 // stroked paths in a 24x24 box
@@ -22,13 +22,13 @@ export interface Marker {
   id: string
   sign: string
   signal: SignalValue
-  label?: string // a rank: short enough for the tile
+  label?: string
   title: string
 }
 
 export const TILE = 13 // radius of a marker
 
-// the middle of a sign, in degrees: Aries starts on the left and the signs run anticlockwise, as on a birth chart
+// centre of a sign in degrees: Aries on the left, then anticlockwise
 export const middle = (index: number) => 180 - (index * 30 + 15)
 
 export function polar(radius: number, degrees: number): { x: number; y: number } {
@@ -36,7 +36,7 @@ export function polar(radius: number, degrees: number): { x: number; y: number }
   return { x: radius * Math.cos(angle), y: radius * Math.sin(angle) }
 }
 
-// ponytail: four companies fit in a sign, a fifth covers the fourth; make the tiles smaller if the ranking ever needs it
+// max 4 companies per sign, a fifth one would cover the fourth
 const SLOTS = [{ r: 114, turn: 7.5 }, { r: 114, turn: -7.5 }, { r: 85, turn: 0 }, { r: 58, turn: 0 }] as const
 
 export function place<T extends { sign: string }>(markers: T[]): (T & { x: number; y: number })[] {

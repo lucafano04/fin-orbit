@@ -1,11 +1,11 @@
-// The calls of the Signals area. nginx serves signals-pcs under /api/signals/, hence the doubled "signals".
+// nginx serves signals-pcs under /api/signals, so the path has signals twice
 import { api } from '../../boot/api'
 import type { CompanySignal } from './types/company-signal'
 import type { Favourite } from './types/favourite'
 import type { FavouritesResponse } from './types/favourites-response'
 import type { TopResponse } from './types/top-response'
 
-// a Wikidata item id: check a typed or linked id against it before calling the server
+// Wikidata id
 export const COMPANY_ID = /^Q[1-9][0-9]{0,9}$/
 
 export function getTop(): Promise<TopResponse> {

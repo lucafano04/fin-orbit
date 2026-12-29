@@ -78,7 +78,7 @@ import type { UnavailableReason } from '../types/unavailable-reason'
 const route = useRoute()
 const { data, error, loading, run } = useRequest<CompanySignal>()
 
-// the page is reused from one company to the next
+// same component when going from one company to another
 const id = computed(() => String(route.params.id))
 const valid = computed(() => COMPANY_ID.test(id.value))
 
@@ -88,7 +88,6 @@ function refresh(): void {
 watch(id, refresh, { immediate: true })
 
 const unknown = computed(() => !valid.value || error.value?.status === 404)
-// what to say instead of the company
 const problem = computed(() => {
   if (unknown.value) return 'Unknown company'
   if (error.value?.status === 422) return REASONS[error.value.code as UnavailableReason] ?? error.value.message

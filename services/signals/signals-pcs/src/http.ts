@@ -1,8 +1,7 @@
 import { UpstreamError } from './upstream-error.ts'
 import type { HttpCall } from './types/http-call.ts'
 
-// JSON call to a lower-layer service. Always forwards X-Request-Id (api-conventions). Errors become UpstreamError
-// with a message naming the service, never a raw upstream body.
+// JSON call to another service, forwards X-Request-Id
 export function createHttp(fetchImpl: typeof fetch = fetch): HttpCall {
   return async <T>(
     service: string,
