@@ -1,0 +1,406 @@
+{
+    "openapi": "3.1.0",
+    "info": {
+        "title": "Fin Orbit - ESA NEO Adapter",
+        "version": "0.1.0"
+    },
+    "paths": {
+        "/risk-list": {
+            "get": {
+                "tags": [
+                    "ESA NEO"
+                ],
+                "summary": "Get Risk List",
+                "operationId": "get_risk_list_risk_list_get",
+                "parameters": [
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "anyOf": [
+                                {
+                                    "type": "integer",
+                                    "maximum": 5000,
+                                    "minimum": 1
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ],
+                            "title": "Limit"
+                        }
+                    },
+                    {
+                        "name": "offset",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "default": 0,
+                            "title": "Offset"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RiskListResponse"
+                                }
+                            }
+                        }
+                    },
+                    "502": {
+                        "description": "ESA NEOCC upstream failure",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HTTPValidationError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/health": {
+            "get": {
+                "tags": [
+                    "Health"
+                ],
+                "summary": "Health",
+                "operationId": "health_health_get",
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {}
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "components": {
+        "schemas": {
+            "ErrorDetail": {
+                "properties": {
+                    "code": {
+                        "type": "string",
+                        "title": "Code",
+                        "examples": [
+                            "upstream_error"
+                        ]
+                    },
+                    "message": {
+                        "type": "string",
+                        "title": "Message",
+                        "examples": [
+                            "Failed to fetch ESA NEO risk list"
+                        ]
+                    },
+                    "request_id": {
+                        "type": "string",
+                        "title": "Request Id",
+                        "examples": [
+                            "7c1f0e52-2d0c-4a3e-9b66-0a3f4d6f9a10"
+                        ]
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "code",
+                    "message",
+                    "request_id"
+                ],
+                "title": "ErrorDetail"
+            },
+            "ErrorResponse": {
+                "properties": {
+                    "error": {
+                        "$ref": "#/components/schemas/ErrorDetail"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "error"
+                ],
+                "title": "ErrorResponse"
+            },
+            "HTTPValidationError": {
+                "properties": {
+                    "detail": {
+                        "items": {
+                            "$ref": "#/components/schemas/ValidationError"
+                        },
+                        "type": "array",
+                        "title": "Detail"
+                    }
+                },
+                "type": "object",
+                "title": "HTTPValidationError"
+            },
+            "RiskListResponse": {
+                "properties": {
+                    "source": {
+                        "type": "string",
+                        "title": "Source",
+                        "default": "ESA NEOCC",
+                        "examples": [
+                            "ESA NEOCC"
+                        ]
+                    },
+                    "as_of": {
+                        "type": "string",
+                        "format": "date-time",
+                        "title": "As Of"
+                    },
+                    "total": {
+                        "type": "integer",
+                        "title": "Total",
+                        "examples": [
+                            1650
+                        ]
+                    },
+                    "limit": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Limit",
+                        "examples": [
+                            20
+                        ]
+                    },
+                    "offset": {
+                        "type": "integer",
+                        "title": "Offset",
+                        "default": 0,
+                        "examples": [
+                            0
+                        ]
+                    },
+                    "items": {
+                        "items": {
+                            "$ref": "#/components/schemas/RiskObject"
+                        },
+                        "type": "array",
+                        "title": "Items"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "as_of",
+                    "total",
+                    "items"
+                ],
+                "title": "RiskListResponse"
+            },
+            "RiskObject": {
+                "properties": {
+                    "designation": {
+                        "type": "string",
+                        "title": "Designation",
+                        "examples": [
+                            "65803"
+                        ]
+                    },
+                    "name": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Name",
+                        "examples": [
+                            "Didymos"
+                        ]
+                    },
+                    "diameter_m": {
+                        "anyOf": [
+                            {
+                                "type": "number"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Diameter M",
+                        "examples": [
+                            1100.0
+                        ]
+                    },
+                    "diameter_estimated": {
+                        "type": "boolean",
+                        "title": "Diameter Estimated",
+                        "examples": [
+                            true
+                        ]
+                    },
+                    "vi_max_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "title": "Vi Max At",
+                        "examples": [
+                            "1988-10-30T06:42:12Z"
+                        ]
+                    },
+                    "impact_probability_max": {
+                        "type": "number",
+                        "maximum": 1.0,
+                        "minimum": 0.0,
+                        "title": "Impact Probability Max",
+                        "examples": [
+                            0.28064212
+                        ]
+                    },
+                    "palermo_scale_max": {
+                        "anyOf": [
+                            {
+                                "type": "number"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Palermo Scale Max",
+                        "examples": [
+                            6.79
+                        ]
+                    },
+                    "torino_scale": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Torino Scale",
+                        "examples": [
+                            10
+                        ]
+                    },
+                    "velocity_km_s": {
+                        "anyOf": [
+                            {
+                                "type": "number"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Velocity Km S",
+                        "examples": [
+                            9.911
+                        ]
+                    },
+                    "years_range": {
+                        "type": "string",
+                        "title": "Years Range",
+                        "examples": [
+                            "1984-2077"
+                        ]
+                    },
+                    "impact_probability_cum": {
+                        "type": "number",
+                        "maximum": 1.0,
+                        "minimum": 0.0,
+                        "title": "Impact Probability Cum",
+                        "examples": [
+                            0.7003451
+                        ]
+                    },
+                    "palermo_scale_cum": {
+                        "anyOf": [
+                            {
+                                "type": "number"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Palermo Scale Cum",
+                        "examples": [
+                            7.69
+                        ]
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "designation",
+                    "diameter_estimated",
+                    "vi_max_at",
+                    "impact_probability_max",
+                    "years_range",
+                    "impact_probability_cum"
+                ],
+                "title": "RiskObject"
+            },
+            "ValidationError": {
+                "properties": {
+                    "loc": {
+                        "items": {
+                            "anyOf": [
+                                {
+                                    "type": "string"
+                                },
+                                {
+                                    "type": "integer"
+                                }
+                            ]
+                        },
+                        "type": "array",
+                        "title": "Location"
+                    },
+                    "msg": {
+                        "type": "string",
+                        "title": "Message"
+                    },
+                    "type": {
+                        "type": "string",
+                        "title": "Error Type"
+                    },
+                    "input": {
+                        "title": "Input"
+                    },
+                    "ctx": {
+                        "type": "object",
+                        "title": "Context"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "loc",
+                    "msg",
+                    "type"
+                ],
+                "title": "ValidationError"
+            }
+        }
+    }
+}

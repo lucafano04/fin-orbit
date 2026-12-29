@@ -1,16 +1,76 @@
-# Dev A. Add one service per folder, always with `profiles: [insurance]`, e.g.:
-#
-#   insurance-pcs:
-#     build: ./insurance-pcs
-#     profiles: [insurance]
-#     environment:
-#       JWT_SECRET: ${JWT_SECRET}
-#     expose: ["8100"]
-#   insurance-data-service:
-#     build: ./insurance-data-service
-#     profiles: [insurance]
-#     environment:
-#       DATABASE_URL: postgresql://insurance:${INSURANCE_DB_PASSWORD}@postgres:5432/insurance
-#     depends_on: { postgres: { condition: service_healthy } }
-#     expose: ["8102"]
-services: {}
+# Postgres lives in profile `common`, so run this area with both profiles:
+#   docker compose --profile common --profile insurance up --build
+services:
+  insurance-pcs:
+    build: ./insurance-pcs
+    profiles: ["insurance"]
+    ports:
+      - "8100:8100"
+    environment:
+      DATA_SERVICE_URL: http://insurance-data-service:8102
+      ESA_ADAPTER_URL: http://esa-neo-adapter:8101
+      NASA_ADAPTER_URL: http://nasa-neo-adapter:8105
+      PREMIUM_SERVICE_URL: http://premium-service:8103
+      POLICY_PDF_SERVICE_URL: http://policy-pdf-service:8104
+      AUTH_SERVICE_URL: http://auth-service:8001
+    depends_on:
+      - insurance-data-service
+      - esa-neo-adapter
+      - nasa-neo-adapter
+  
+  premium-service:
+    build: ./premium-service
+    profiles: ["insurance"]
+    ports:
+      - "8103:8103"
+
+  policy-pdf-service:
+    build: ./policy-pdf-service
+    profiles: ["insurance"]
+    ports:
+      - "8104:8104"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8104/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  esa-neo-adapter:
+    build: ./esa-neo-adapter
+    profiles: ["insurance"]
+    ports:
+      - "8101:8101" # comodo in dev per aprire Swagger su localhost:8101/docs
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8101/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      
+  nasa-neo-adapter:
+    build: ./nasa-neo-adapter
+    profiles: ["insurance"]
+    environment:
+      NASA_API_KEY: ${NASA_API_KEY}
+    ports:
+      - "8105:8105"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8105/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  insurance-data-service:
+    build: ./insurance-data-service
+    profiles: ["insurance"]
+    ports:
+      - "8102:8102"
+    environment:
+      DATABASE_URL: postgresql+psycopg://insurance:${INSURANCE_DB_PASSWORD:?set INSURANCE_DB_PASSWORD in .env}@postgres:5432/insurance
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8102/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 3

@@ -1,0 +1,118 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "sentiment-service",
+    "version": "0.1.0",
+    "description": "Business Logic service of the Signals area. Fictional, not financial advice."
+  },
+  "components": {
+    "schemas": {}
+  },
+  "paths": {
+    "/analyze": {
+      "post": {
+        "summary": "Sentiment of an English text and the resulting fictional signal (not financial advice)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "text"
+                ],
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 5000,
+                    "pattern": "\\S",
+                    "example": "A great day for new beginnings."
+                  }
+                },
+                "example": {
+                  "text": "Today brings wonderful opportunities and great happiness. Your hard work will be rewarded with success. Love and luck are on your side. Enjoy a fantastic evening with friends."
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "score",
+                    "signal"
+                  ],
+                  "properties": {
+                    "score": {
+                      "type": "number",
+                      "description": "Mean VADER compound score per sentence, -1 (very negative) to 1 (very positive)"
+                    },
+                    "signal": {
+                      "type": "string",
+                      "enum": [
+                        "buy",
+                        "hold",
+                        "sell"
+                      ]
+                    }
+                  },
+                  "example": {
+                    "score": 0.8411,
+                    "signal": "buy"
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message",
+                        "request_id"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "request_id": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  },
+                  "example": {
+                    "error": {
+                      "code": "validation_error",
+                      "message": "body/text must match pattern \"S\"",
+                      "request_id": "7c1f0e52-2d0c-4a3e-9b66-0a3f4d6f9a10"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,183 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "horoscope-adapter",
+    "version": "0.1.0",
+    "description": "Adapter service of the Signals area: horoscope source -> normalised daily horoscope JSON."
+  },
+  "components": {
+    "schemas": {}
+  },
+  "paths": {
+    "/horoscopes/daily": {
+      "get": {
+        "summary": "Today's horoscope text (English) for a zodiac sign",
+        "description": "The source serves only the current day and caches it; `date` is the day the source says the text is for.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "aries",
+                "taurus",
+                "gemini",
+                "cancer",
+                "leo",
+                "virgo",
+                "libra",
+                "scorpio",
+                "sagittarius",
+                "capricorn",
+                "aquarius",
+                "pisces"
+              ]
+            },
+            "example": "aries",
+            "in": "query",
+            "name": "sign",
+            "required": true,
+            "description": "Lowercase zodiac sign"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "sign",
+                    "period",
+                    "date",
+                    "text"
+                  ],
+                  "properties": {
+                    "sign": {
+                      "type": "string",
+                      "enum": [
+                        "aries",
+                        "taurus",
+                        "gemini",
+                        "cancer",
+                        "leo",
+                        "virgo",
+                        "libra",
+                        "scorpio",
+                        "sagittarius",
+                        "capricorn",
+                        "aquarius",
+                        "pisces"
+                      ]
+                    },
+                    "period": {
+                      "type": "string",
+                      "enum": [
+                        "daily"
+                      ]
+                    },
+                    "date": {
+                      "type": "string",
+                      "example": "2026-11-27"
+                    },
+                    "text": {
+                      "type": "string"
+                    }
+                  },
+                  "example": {
+                    "sign": "aries",
+                    "period": "daily",
+                    "date": "2026-11-30",
+                    "text": "Things are likely to be pretty busy for Aries today, with a lot of different tasks and responsibilities competing for attention. It's a good idea to prioritize and focus on the most important things first, to avoid feeling overwhelmed."
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message",
+                        "request_id"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "request_id": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  },
+                  "example": {
+                    "error": {
+                      "code": "validation_error",
+                      "message": "querystring/sign must be equal to one of the allowed values",
+                      "request_id": "7c1f0e52-2d0c-4a3e-9b66-0a3f4d6f9a10"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message",
+                        "request_id"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "request_id": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  },
+                  "example": {
+                    "error": {
+                      "code": "upstream_error",
+                      "message": "horoscope source timed out",
+                      "request_id": "7c1f0e52-2d0c-4a3e-9b66-0a3f4d6f9a10"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

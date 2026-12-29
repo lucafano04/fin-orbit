@@ -1,0 +1,172 @@
+name: CI
+
+# Runs on every pull request, and is called by deploy.yml before anything is deployed (push to dev / main).
+on:
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+# a newer push to the same pull request replaces the run in progress; a deploy never cancels another
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # shell scripts, workflows and compose files: the cheap checks, a few seconds
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: shellcheck (every tracked .sh, each with its own shebang)
+        run: git ls-files '*.sh' | xargs shellcheck
+      - name: actionlint (these workflows)
+        run: docker run --rm -v "$PWD:/repo:ro" -w /repo rhysd/actionlint:1.7.7 -color
+      - name: compose files are valid (development and server mode)
+        run: |
+          cp .env.example .env
+          docker compose config -q
+          COMPOSE_PATH_SEPARATOR=: COMPOSE_FILE=docker-compose.yml:docker-compose.server.yml HTTPS_PORT=8481 docker compose config -q
+
+  # Signals area (TypeScript, Node 24): types and unit tests, one job per service
+  signals:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [horoscope-adapter, sentiment-service, signals-pcs, wikidata-adapter]
+    defaults:
+      run:
+        working-directory: services/signals/${{ matrix.service }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: services/signals/${{ matrix.service }}/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm test
+
+  # same as above, plus a real PostgreSQL (the version of the stack) for the tests of the SQL: without TEST_DATABASE_URL
+  # those 9 tests are skipped
+  signals-data-service:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgresql://postgres:test@localhost:5432/postgres
+    defaults:
+      run:
+        working-directory: services/signals/signals-data-service
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: services/signals/signals-data-service/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm test
+
+  # Web UI (Quasar): types, unit tests and build
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  # Insurance area (Python): the services that have tests.
+  # insurance-data-service is not listed yet: test_quote_and_policy_lifecycle posts a quote without the coverage dates that
+  # the model now requires (422 instead of 201). Add it back as soon as that test is updated.
+  insurance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [esa-neo-adapter, insurance-pcs, nasa-neo-adapter, insurance-data-service, policy-pdf-service, premium-service]
+    defaults:
+      run:
+        working-directory: services/insurance/${{ matrix.service }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: services/insurance/${{ matrix.service }}/requirements.txt
+      - run: pip install -r requirements.txt pytest httpx2
+      - run: python -m pytest -q tests
+
+  # auth-service (Python): reading the keys Telegram signs the sign-in tokens with
+  auth:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: services/auth-service
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: services/auth-service/requirements.txt
+      - run: pip install -r requirements.txt pytest
+      - run: python -m pytest -q tests
+
+  # The whole stack, in server mode, exactly as the server runs it: builds the 15 images, starts them, waits for the health
+  # checks through nginx and fails if anything but nginx on 127.0.0.1 is published (the same checks deploy does on the server).
+  stack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: write .env (random secrets) and start the stack
+        run: |
+          sh deploy/server-deploy.sh init dev ci.invalid 8481
+          sh deploy/server-deploy.sh up --no-pull
+      - name: routing and authentication through nginx
+        run: |
+          code=$(curl -sk -o /dev/null -w '%{http_code}' https://127.0.0.1:8481/api/signals/favourites)
+          [ "$code" = 401 ] || { echo "::error::/api/signals/favourites without login answered $code, expected 401"; exit 1; }
+          curl -fsk https://127.0.0.1:8481/api/signals/health
+      - name: the web app is served, also on its own routes
+        run: |
+          for path in / /profile; do
+            curl -fsk "https://127.0.0.1:8481$path" | grep -q '<title>Fin Orbit</title>' || { echo "::error::$path does not return the app"; exit 1; }
+          done
+          curl -fskI https://127.0.0.1:8481/profile | grep -qi '^content-security-policy:' || { echo "::error::the app page has no CSP"; exit 1; }
+          code=$(curl -sk -o /dev/null -w '%{http_code}' https://127.0.0.1:8481/assets/gone.js)
+          [ "$code" = 404 ] || { echo "::error::a missing built file answers $code instead of 404"; exit 1; }
+      - name: logs and state when something failed
+        if: failure()
+        run: |
+          docker compose ps -a
+          docker compose logs --tail=60

@@ -1,0 +1,127 @@
+/* app global css */
+.risk-badge {
+  font-weight: 600;
+  padding: 4px 8px;
+}
+
+/* Tema chiaro: sfondo soft, testo scuro ad alto contrasto */
+.risk-badge--negative {
+  background-color: #fee2e2;
+  color: #991b1b;
+}
+.risk-badge--warning {
+  background-color: #fef3c7;
+  color: #92400e;
+}
+.risk-badge--positive {
+  background-color: #dcfce7;
+  color: #166534;
+}
+
+/* Tema scuro: tinta morbida, testo chiaro */
+body.body--dark .risk-badge--negative {
+  background-color: rgba(239, 68, 68, 0.18);
+  color: #fca5a5;
+}
+body.body--dark .risk-badge--warning {
+  background-color: rgba(245, 158, 11, 0.18);
+  color: #fde68a;
+}
+body.body--dark .risk-badge--positive {
+  background-color: rgba(34, 197, 94, 0.18);
+  color: #86efac;
+}
+.coverage-badge {
+  font-weight: 600;
+  padding: 4px 8px;
+}
+
+/* Tema chiaro */
+.coverage-badge--1 {
+  background-color: #dcfce7;
+  color: #166534;
+}
+.coverage-badge--2 {
+  background-color: #ffedd5;
+  color: #9a3412;
+}
+.coverage-badge--3 {
+  background-color: #ede9fe;
+  color: #5b21b6;
+}
+
+/* Tema scuro */
+body.body--dark .coverage-badge--1 {
+  background-color: rgba(34, 197, 94, 0.18);
+  color: #86efac;
+}
+body.body--dark .coverage-badge--2 {
+  background-color: rgba(249, 115, 22, 0.18);
+  color: #fdba74;
+}
+body.body--dark .coverage-badge--3 {
+  background-color: rgba(139, 92, 246, 0.18);
+  color: #c4b5fd;
+}
+
+
+/* Tema chiaro */
+.plan-badge--esa {
+  background-color: #dbeafe;
+  color: #1e40af;
+}
+.plan-badge--range {
+  background-color: #cffafe;
+  color: #155e75;
+}
+.status-badge--expired {
+  background-color: #e5e7eb;
+  color: #374151;
+}
+
+/* Tema scuro */
+body.body--dark .plan-badge--esa {
+  background-color: rgba(59, 130, 246, 0.18);
+  color: #93c5fd;
+}
+body.body--dark .plan-badge--range {
+  background-color: rgba(6, 182, 212, 0.18);
+  color: #67e8f9;
+}
+body.body--dark .status-badge--expired {
+  background-color: rgba(156, 163, 175, 0.18);
+  color: #d1d5db;
+}
+
+/* Signals area: text, accent and the three signals (brick colours, for the zodiac wheel and the score bar) */
+:root {
+  --signals-muted: #475569;
+  --signals-accent: #0e7490;
+  --signals-surface: #fff;
+}
+body.body--dark {
+  --signals-muted: #cbd5e1;
+  --signals-accent: #67e8f9;
+  --signals-surface: #1d1d1d;
+}
+.signals-muted {
+  color: var(--signals-muted);
+}
+.signals-accent {
+  color: var(--signals-accent);
+}
+.signals-number {
+  font-variant-numeric: tabular-nums;
+}
+.signal-buy {
+  --signal: #237841;
+  --on-signal: #fff;
+}
+.signal-hold {
+  --signal: #f2cd37;
+  --on-signal: #1f2937;
+}
+.signal-sell {
+  --signal: #c91a09;
+  --on-signal: #fff;
+}
