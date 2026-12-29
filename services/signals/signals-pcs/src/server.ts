@@ -21,7 +21,7 @@ const app = await buildApp({
     auth: authClient(http, cfg),
   },
 })
-// as PID 1 in a container Node ignores SIGTERM unless handled
+// node as PID 1 ignores SIGTERM
 for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => app.close().then(() => process.exit(0)))
 
 await app.listen({ host: '0.0.0.0', port: cfg.port })

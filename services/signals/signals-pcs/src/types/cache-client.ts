@@ -5,7 +5,7 @@ import type { StoredSignal } from './stored-signal.ts'
 import type { StoredTop } from './stored-top.ts'
 import type { TopCompanyInfo } from './top-company-info.ts'
 
-// Port to signals-data-service (PostgreSQL cache). get* return null on a miss.
+// get* return null on a miss
 export interface CacheClient {
   getTop(date: string, reqId: string): Promise<StoredTop | null>
   putTop(date: string, items: TopCompanyInfo[], reqId: string): Promise<StoredTop>

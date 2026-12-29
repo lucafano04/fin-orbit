@@ -1,6 +1,5 @@
 import type { SignalValue } from './signal-value'
 
-// today's signal of one company, as every list of signals-pcs carries it
 export interface SignalResult {
   company_id: string
   date: string // day the signal is for (UTC)

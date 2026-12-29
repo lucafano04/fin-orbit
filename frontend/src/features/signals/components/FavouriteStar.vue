@@ -1,5 +1,5 @@
 <template>
-  <!-- .stop.prevent: a click on the star is never a click on what contains it -->
+  <!-- .stop.prevent because the star is inside a link -->
   <q-btn
     flat
     round
@@ -54,7 +54,7 @@ async function toggle(): Promise<void> {
   }
   try {
     if (!loaded.value) {
-      await load() // first show how things stand: the next press changes them
+      await load()
       if (error.value) throw error.value
       return
     }

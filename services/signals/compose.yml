@@ -1,16 +1,14 @@
-# Dev B (Node 24 + TypeScript + Fastify). One service per folder, always with `profiles: [signals]`.
-# Postgres lives in profile `common`, so run this area with both profiles:
-#   docker compose --profile common --profile signals up --build signals-pcs
-# (naming the service starts only it and its dependencies, not nginx/auth).
+# Signals area, needs also the common profile (postgres):
+#   docker compose --profile common --profile signals up --build
 services:
   wikidata-adapter:
     build: ./wikidata-adapter
     profiles: [signals]
     environment:
-      # Wikimedia asks for a descriptive User-Agent; add contact info in your own .env if you like
+      # required by Wikimedia
       WIKIDATA_USER_AGENT: ${WIKIDATA_USER_AGENT:-fin-orbit-wikidata-adapter/0.1 (university project)}
     ports:
-      - "127.0.0.1:8201:8201" # dev convenience, localhost only: Swagger at http://localhost:8201/docs
+      - "127.0.0.1:8201:8201" # swagger on http://localhost:8201/docs
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://localhost:8201/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 10s
@@ -22,7 +20,7 @@ services:
     environment:
       HOROSCOPE_USER_AGENT: ${HOROSCOPE_USER_AGENT:-fin-orbit-horoscope-adapter/0.1 (university project)}
     ports:
-      - "127.0.0.1:8202:8202" # dev convenience, localhost only: Swagger at http://localhost:8202/docs
+      - "127.0.0.1:8202:8202"
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://localhost:8202/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 10s
@@ -60,7 +58,7 @@ services:
       sentiment-service: { condition: service_healthy }
       signals-data-service: { condition: service_healthy }
     ports:
-      - "127.0.0.1:8200:8200" # dev convenience, localhost only: Swagger at http://localhost:8200/docs (nginx will route /api/signals)
+      - "127.0.0.1:8200:8200"
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://localhost:8200/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 10s

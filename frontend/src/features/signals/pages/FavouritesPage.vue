@@ -38,7 +38,6 @@
       </q-card>
 
       <template v-else-if="loaded">
-        <!-- a later load: the list stays on screen -->
         <q-linear-progress v-if="loading" indeterminate aria-label="Updating" />
         <StateMessage v-if="!items.length" icon="star_border" text="No favourites yet. Star a company from the ranking, or add one by its Wikidata ID.">
           <q-btn outline no-caps class="signals-accent" label="See the ranking" icon-right="arrow_forward" to="/companies" />
@@ -77,7 +76,7 @@ import { LIMIT_REACHED, REASONS } from '../reasons'
 const $q = useQuasar()
 const { items, loaded, loading, error, has, changing, load, add, remove } = useFavourites()
 
-// every visit asks again: yesterday's signals must not stay on screen
+// reload at every visit, the signals change every day
 const refresh = () => void load({ force: true })
 refresh()
 
@@ -92,7 +91,7 @@ async function addById(): Promise<void> {
     problem.value = 'Use a Wikidata ID such as Q312'
     return
   }
-  if (changing(id)) return // being saved or removed right now: the text stays, to press Add again
+  if (changing(id)) return
   if (has(id)) {
     problem.value = 'Already in your favourites'
     return
@@ -102,7 +101,7 @@ async function addById(): Promise<void> {
   try {
     await add(id)
     typed.value = ''
-    refresh() // for its name and today's signal
+    refresh()
   } catch (cause) {
     const failure = cause as ApiError
     if (failure.status === 404) problem.value = REASONS.company_not_found

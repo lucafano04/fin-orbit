@@ -1,7 +1,7 @@
 import { ref, shallowRef } from 'vue'
 import { ApiError } from '../../../boot/api'
 
-// One piece of data a page fetches: only the answer to the latest call counts, and old data is not shown meanwhile.
+// only the answer of the latest call counts
 export function useRequest<T>() {
   const data = shallowRef<T | null>(null)
   const error = shallowRef<ApiError | null>(null)

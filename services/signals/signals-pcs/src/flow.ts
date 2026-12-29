@@ -1,8 +1,5 @@
-// The orchestration itself (the point of a Process-Centric Service):
-//   company -> [cache] -> wikidata (current CEO + birth date) -> zodiac sign -> [cache] -> horoscope source
-//           -> sentiment -> final signal -> [cache]
-// Cache-aside on signals-data-service for the final signal and for each sign's horoscope. The cache is only an
-// optimisation: if the data service fails the flow carries on without it. Everything else failing is a 502.
+// company -> CEO (wikidata) -> zodiac sign -> horoscope -> sentiment -> signal
+// Signals and horoscopes are cached, if the cache is down we go on without it
 import { zodiacSign } from './zodiac.ts'
 import type { BatchOutcome } from './types/batch-outcome.ts'
 import type { Clients } from './types/clients.ts'
@@ -20,18 +17,16 @@ import type { StoredSignal } from './types/stored-signal.ts'
 import type { TopCompanyInfo } from './types/top-company-info.ts'
 import type { TopSignalResult } from './types/top-signal-result.ts'
 
-// Candidates asked to Wikidata once a day. Measured 2026-11-30: 15 or 25 companies answer in ~3.5 s, 30 took 15 s and
-// 50 hit the adapter's 20 s query timeout. About 30 % of the CEOs have no exact birth date and are skipped, so 25
-// candidates fill a top 15 (the maximum `limit`); see app.ts.
+// 30 companies take 15 s on wikidata and 50 time out. 25 are enough for a top 15,
+// about 30% of the CEOs have no exact birth date
 const CANDIDATES = 25
-// wikidata-adapter answers at most 25 ids per call
+// max ids per call of wikidata-adapter
 const WIKIDATA_BATCH = 25
-// favourites per user: each new one costs a Wikidata lookup, and listing them computes up to this many signals
+// max favourites per user, each new one is a wikidata call
 export const MAX_FAVOURITES = 50
 
 type Log = { warn(obj: unknown, msg?: string): void }
-// one per request: the day, the request id, the horoscopes already asked for (several CEOs share a sign) and
-// whether the cache already failed during this request (then it is not tried again: each try can cost a timeout)
+// state of a single request
 type Ctx = { today: string; reqId: string; horoscopes: Map<Sign, Promise<Horoscope>>; cacheDown: boolean }
 
 const fromStored = (s: StoredSignal, cached: boolean): SignalResult => ({
@@ -39,8 +34,7 @@ const fromStored = (s: StoredSignal, cached: boolean): SignalResult => ({
   horoscope_date: s.horoscope_date, score: s.score, signal: s.signal, computed_at: s.computed_at, cached,
 })
 
-// signals-data-service takes at most 200 characters (a Wikidata label can have 250): a longer name would make it refuse
-// the whole signal, which looks like an outage and switches the cache off for the rest of the request
+// signals-data-service refuses names over 200 characters
 const cut = (name: string | null) => name?.slice(0, 200) ?? null
 
 export function createFlow(c: Clients, now: () => Date, log: Log) {
@@ -64,7 +58,7 @@ export function createFlow(c: Clients, now: () => Date, log: Log) {
         const hit = await viaCache(ctx, 'getHoroscope', () => c.cache.getHoroscope(sign, ctx.today, ctx.reqId), null)
         if (hit) return { sign, period: 'daily' as const, date: hit.date, text: hit.text }
         const fresh = await c.horoscopes.daily(sign, ctx.reqId)
-        await viaCache(ctx, 'putHoroscope', () => c.cache.putHoroscope(sign, fresh.date, fresh.text, ctx.reqId), null) // under the source's own date
+        await viaCache(ctx, 'putHoroscope', () => c.cache.putHoroscope(sign, fresh.date, fresh.text, ctx.reqId), null)
         return fresh
       })()
       ctx.horoscopes.set(sign, p)
@@ -82,13 +76,13 @@ export function createFlow(c: Clients, now: () => Date, log: Log) {
     const input: SignalInput = { ceo_id: ceo.id, ceo_name: cut(ceo.name), company_name: cut(company.name), sign, horoscope_date: horoscope.date, score, signal }
     const local: SignalResult = { company_id: company.id, date: ctx.today, ceo: { id: ceo.id, name: ceo.name }, sign, horoscope_date: horoscope.date, score, signal, computed_at: now().toISOString(), cached: false }
 
-    // a horoscope dated another day (source lagging around midnight) must not be stored as today's signal
+    // around midnight the source can still have yesterday's horoscope, don't save it as today's
     if (horoscope.date !== ctx.today) return { ok: true, result: local }
     const stored = await viaCache(ctx, 'putSignal', () => c.cache.putSignal(company.id, ctx.today, input, ctx.reqId), null)
     return { ok: true, result: stored ? fromStored(stored, false) : local }
   }
 
-  // One company, with its name and the horoscope text that was analysed (both null when no longer known)
+  // one company, with name and horoscope text
   async function forCompany(companyId: string, reqId: string): Promise<CompanyOutcome> {
     const ctx = newCtx(reqId)
     const hit = await viaCache(ctx, 'getSignal', () => c.cache.getSignal(companyId, ctx.today, reqId), null)
@@ -100,22 +94,20 @@ export function createFlow(c: Clients, now: () => Date, log: Log) {
     if (!company) return { ok: false, reason: 'company_not_found' }
     const out = await compute(company, ctx)
     if (!out.ok) return out
-    const h = await ctx.horoscopes.get(out.result.sign) // already resolved: compute used it
+    const h = await ctx.horoscopes.get(out.result.sign)
     return { ok: true, result: { ...out.result, company_name: company.name, horoscope_text: h?.text ?? null } }
   }
 
-  // The market-cap ranking of the day: from the cache, else from Wikidata (5-10 s, and rate limited) and then stored.
-  // Always the full candidate list: any `limit` is served from the same cache entry.
+  // ranking of the day, saved in full so it works for any limit
   async function rankingOf(ctx: Ctx): Promise<{ candidates: TopCompanyInfo[]; cached: boolean }> {
     const hit = await viaCache(ctx, 'getTop', () => c.cache.getTop(ctx.today, ctx.reqId), null)
     if (hit) return { candidates: hit.items, cached: true }
     const candidates = await c.wikidata.top(CANDIDATES, ctx.reqId)
-    if (candidates.length) await viaCache(ctx, 'putTop', () => c.cache.putTop(ctx.today, candidates, ctx.reqId), null) // an empty ranking is not worth caching
+    if (candidates.length) await viaCache(ctx, 'putTop', () => c.cache.putTop(ctx.today, candidates, ctx.reqId), null)
     return { candidates, cached: false }
   }
 
-  // Top companies by market cap. The ranking holds more candidates than `limit` because some CEOs have no exact
-  // birth date (no sign); those are reported in `skipped` instead of silently disappearing. Signals run in parallel.
+  // companies whose CEO has no exact birth date go in skipped
   async function top(limit: number, reqId: string): Promise<{ date: string; ranking_cached: boolean; items: TopSignalResult[]; skipped: Skipped[] }> {
     const ctx = newCtx(reqId)
     const { candidates, cached: rankingCached } = await rankingOf(ctx)
@@ -141,9 +133,7 @@ export function createFlow(c: Clients, now: () => Date, log: Log) {
     return { date: ctx.today, ranking_cached: rankingCached, items, skipped }
   }
 
-  // Signals of many companies at once (the favourites): cached ones are read in parallel, ALL the others share one
-  // Wikidata lookup per 25 ids (instead of one slow, rate-limited call each), then they are computed in parallel with
-  // one shared context (one horoscope call per sign). A failure only marks that company as `upstream_error`.
+  // used for the favourites: the ones not in cache share the wikidata calls
   async function forCompanies(ids: string[], reqId: string): Promise<BatchOutcome[]> {
     const ctx = newCtx(reqId)
     const hits = await Promise.all(ids.map((id) => viaCache(ctx, 'getSignal', () => c.cache.getSignal(id, ctx.today, reqId), null)))
@@ -178,7 +168,7 @@ export function createFlow(c: Clients, now: () => Date, log: Log) {
     )
   }
 
-  // --- favourites: the user's own list in signals-data-service (never tolerated if it fails) ---
+  // favourites
 
   async function listFavourites(userId: string, reqId: string): Promise<FavouriteView[]> {
     const mine = await c.favourites.list(userId, reqId)
@@ -189,8 +179,7 @@ export function createFlow(c: Clients, now: () => Date, log: Log) {
     })
   }
 
-  // Adding checks on Wikidata that the id is a business (and stores its name), but only for a company that is not
-  // already there: adding twice is free. The cap bounds what one user can make Wikidata do.
+  // wikidata is asked only if the company is not in the list yet
   async function addFavourite(userId: string, companyId: string, reqId: string): Promise<{ ok: true; favourite: Favourite } | { ok: false; reason: 'company_not_found' | 'limit_reached' }> {
     const mine = await c.favourites.list(userId, reqId)
     const existing = mine.find((f) => f.company_id === companyId)
