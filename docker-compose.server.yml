@@ -1,20 +1,6 @@
-# Server mode: used on the machine where Apache terminates HTTPS and proxies to this stack.
-#   docker compose -f docker-compose.yml -f docker-compose.server.yml up -d --build      (deploy/server-deploy.sh does it)
-# or put COMPOSE_FILE=docker-compose.yml:docker-compose.server.yml in the .env of that checkout.
-#
-# What changes with respect to the development setup:
-#  - the ONLY port that is published is the nginx HTTPS port, and only on the loopback interface (127.0.0.1:${HTTPS_PORT}),
-#    where Apache connects. Everything else is closed: auth-service, user-data-service, insurance and the signals dev ports
-#    must never be reachable from the internet (no TLS, no auth in front of them).
-#  - every service restarts by itself (`unless-stopped`): after a reboot of the machine, or a crash, the stack comes back; a
-#    service that starts before its database simply fails, is restarted and finds it ready.
-#  - container logs are rotated (3 x 10 MB per container): Docker's default keeps them forever and fills the disk.
-#  - every environment (prod, dev, ...) is its own checkout with its own .env: COMPOSE_PROJECT_NAME (separate containers,
-#    network and volumes) and HTTPS_PORT (e.g. 8480 prod, 8481 dev) differ, so they can live side by side.
-#  - nginx keeps its self-signed certificate: it is only spoken to by Apache on 127.0.0.1. The public certificate belongs to Apache.
-#
-# A NEW SERVICE must be added here: `<<: *server` (restart + logs) and, if it publishes a port, `ports: !reset []`.
-# (deploy/server-deploy.sh refuses to start while anything listens on a non-loopback address.)
+# Used on the server together with docker-compose.yml, see deploy/server-deploy.sh.
+# Only nginx is published, on 127.0.0.1, and Apache is in front of it.
+# A new service has to be added here too, otherwise its ports stay open.
 x-server: &server
   restart: unless-stopped
   logging:

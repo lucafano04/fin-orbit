@@ -1,35 +1,18 @@
 #!/bin/sh
-# Fin Orbit: deploy ONE environment on the server. In front of it Apache terminates HTTPS and proxies to the nginx of the
-# stack, which listens on 127.0.0.1:<https-port> only (see docker-compose.server.yml and deploy/apache/vhost.template.conf).
+# Deploy on the server. prod (branch main) and dev (branch dev) are two clones, each with its own .env
 #
-# One checkout per environment, each with its own .env, containers, network and volumes:
-#   /opt/finorbit/prod   branch main   https://finorbit.facchini-pu.it       127.0.0.1:8480
-#   /opt/finorbit/dev    branch dev    https://finorbit-dev.facchini-pu.it   127.0.0.1:8481
-# Needs on the server: docker with compose v2, git, curl, openssl (python3 makes the port check stricter).
-#
-#   sh deploy/server-deploy.sh init <prod|dev> <hostname> <https-port>   once per checkout: writes .env with random secrets
-#   sh deploy/server-deploy.sh up [--no-pull]                            every deploy: pull, validate, build, start, check
-#   sh deploy/server-deploy.sh apache [--http-only] [cert-dir]           prints the Apache virtual host(s) of this checkout
+#   sh deploy/server-deploy.sh init <prod|dev> <hostname> <https-port>   first time, writes .env
+#   sh deploy/server-deploy.sh up [--no-pull]
+#   sh deploy/server-deploy.sh apache [--http-only] [cert-dir]           prints the Apache virtual host
 #   sh deploy/server-deploy.sh status | logs [service ...] | down
-#
-# First time, prod:  git clone -b main <repo-url> /opt/finorbit/prod && cd /opt/finorbit/prod
-#                    sh deploy/server-deploy.sh init prod finorbit.facchini-pu.it 8480 && sh deploy/server-deploy.sh up
-# First time, dev:   git clone -b dev  <repo-url> /opt/finorbit/dev  && cd /opt/finorbit/dev
-#                    sh deploy/server-deploy.sh init dev finorbit-dev.facchini-pu.it 8481 && sh deploy/server-deploy.sh up
-# Later deploys:     cd /opt/finorbit/<env> && sh deploy/server-deploy.sh up
-# Rollback:          git checkout <older-commit> && sh deploy/server-deploy.sh up --no-pull
-#
-# Environment variable BACKEND (apache subcommand): where Apache reaches nginx, default 127.0.0.1:<https-port>.
 set -eu
 
 cd "$(dirname "$0")/.."
 
 die() { echo "error: $*" >&2; exit 1; }
 
-# value of KEY in .env (empty when absent)
 envget() { grep "^$1=" .env 2>/dev/null | tail -n 1 | cut -d= -f2-; }
 
-# set KEY=VALUE in .env, in place (values here never contain characters special to sed: hex, host names, numbers)
 envset() {
   if grep -q "^$1=" .env; then
     sed "s|^$1=.*|$1=$2|" .env > .env.tmp && mv .env.tmp .env
@@ -48,10 +31,10 @@ init() {
   env_name=$1; host=$2; port=$3
   case "$env_name" in prod|dev) ;; *) die "environment must be prod or dev" ;; esac
   case "$port" in ''|*[!0-9]*) die "https-port must be a number" ;; esac
-  # the database passwords are used ONCE, when the volume is created: overwriting them later would lock everything out
+  # postgres keeps the passwords of the first start, changing them here would lock us out
   [ ! -e .env ] || die ".env already exists and holds the secrets the databases were created with: edit it by hand"
   cp .env.example .env
-  for key in JWT_SECRET POSTGRES_PASSWORD USERDATA_DB_PASSWORD AUTH_DB_PASSWORD INSURANCE_DB_PASSWORD SIGNALS_DB_PASSWORD; do
+  for key in JWT_SECRET POSTGRES_PASSWORD USERDATA_DB_PASSWORD INSURANCE_DB_PASSWORD SIGNALS_DB_PASSWORD; do
     envset "$key" "$(rand)"
   done
   envset ENV "$env_name"
@@ -81,10 +64,9 @@ pull() {
   echo "deploying $(git rev-parse --abbrev-ref HEAD) @ $(git log -1 --format='%h %s')"
 }
 
-# NOTHING but nginx on the loopback interface may be published: auth-service, user-data-service and the dev ports have no TLS
-# and no authentication in front of them. Checked on the configuration BEFORE starting and on the containers AFTER.
+# only nginx can be published, the other services have no login in front
 check_ports_before() {
-  # "exists" is not enough: on Windows python3 can be a Microsoft Store stub that fails when run
+  # on Windows python3 can be the Microsoft Store placeholder
   if ! python3 -c 'pass' >/dev/null 2>&1; then
     echo "python3 is not usable: skipping the static port check (the check on the running containers still runs)"
     return 0
@@ -139,7 +121,7 @@ up() {
 
 apache() {
   [ -f .env ] || die "no .env here: run init first"
-  # --http-only: just the :80 block, to be installed BEFORE the certificate exists (the :443 block would not load without it)
+  # --http-only: for when the certificate does not exist yet
   only80=0
   if [ "${1:-}" = "--http-only" ]; then only80=1; shift; fi
   host=$(envget PUBLIC_BASE_URL | sed 's|^https://||; s|/.*$||')
@@ -162,5 +144,5 @@ case "$cmd" in
   status) docker compose ps ;;
   logs) docker compose logs --tail=100 "$@" ;;
   down) docker compose down ;;
-  *) sed -n '2,24p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
+  *) sed -n '2,7p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
 esac

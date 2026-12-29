@@ -1,4 +1,4 @@
-"""The keys Telegram signs its id_tokens with come back gzipped about half the time, whatever the request asks for."""
+"""Telegram sometimes sends its keys gzipped."""
 import gzip
 import json
 import os
@@ -14,7 +14,7 @@ from fastapi import HTTPException
 os.environ.setdefault("TELEGRAM_CLIENT_ID", "123456")
 os.environ.setdefault("JWT_SECRET", "test-secret")
 
-from app.core import security  # noqa: E402  (reads the two variables above when it is imported)
+from app.core import security  # noqa: E402
 
 PRIVATE_KEY = rsa.generate_private_key(public_exponent=65537, key_size=2048)
 JWKS = {"keys": [{**json.loads(jwt.algorithms.RSAAlgorithm.to_jwk(PRIVATE_KEY.public_key())), "kid": "k1", "use": "sig", "alg": "RS256"}]}
@@ -44,11 +44,10 @@ class Keys(BaseHTTPRequestHandler):
 
 @pytest.fixture
 def telegram_keys(monkeypatch):
-    """A local stand-in for Telegram's key endpoint; set .answer to (status, headers, body)."""
+    """Fake Telegram server, .answer is (status, headers, body)."""
     server = HTTPServer(("127.0.0.1", 0), Keys)
     server.answer = (200, {"Content-Type": "application/json"}, PLAIN)
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    # a client of the class the service uses, with nothing cached yet, pointed at the stand-in
     monkeypatch.setattr(security, "jwks_client", type(security.jwks_client)(f"http://127.0.0.1:{server.server_port}/jwks.json"))
     yield server
     server.shutdown()

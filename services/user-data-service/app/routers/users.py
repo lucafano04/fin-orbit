@@ -16,7 +16,6 @@ def find_or_create_user(
     payload: FindOrCreateUserRequest,
     db: Session = Depends(get_db),
 ):
-    # look for existing user by provider + provider_user_id
     stmt = (
         select(User)
         .join(UserIdentity, UserIdentity.user_id == User.id)
@@ -29,14 +28,13 @@ def find_or_create_user(
     if existing:
         return existing
 
-    # create new user and identity in a single transaction
     new_user = User(
         display_name=payload.display_name,
         username=payload.username,
         avatar_url=payload.avatar_url,
     )
     db.add(new_user)
-    db.flush()  # assegna new_user.id prima della foreign key
+    db.flush()  # serve l'id per user_identities
 
     new_identity = UserIdentity(
         user_id=new_user.id,

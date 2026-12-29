@@ -33,7 +33,7 @@
         </p>
       </div>
 
-      <!-- Fast list of benefits for authenticated users -->
+      <!-- what you get with the login -->
       <div
         v-if="clientId && !serverDown"
         class="signin-perks row justify-center q-mb-lg"
@@ -154,7 +154,6 @@ const problem = ref('')
 
 const leave = () => void router.replace(targetPath.value)
 
-// the button works only once the server has said it is ready and Telegram's script is there
 async function load() {
   problem.value = ''
   serverDown.value = false
@@ -171,7 +170,7 @@ async function load() {
   }
 }
 
-// Telegram opens a popup: auth() must be called straight from the click, with nothing awaited before it
+// no await before auth(), or the browser blocks the popup
 function signIn() {
   problem.value = ''
   if (!window.Telegram?.Login?.auth) {

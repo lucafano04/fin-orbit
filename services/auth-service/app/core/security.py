@@ -21,13 +21,7 @@ bearer_scheme = HTTPBearer()
 
 
 class TelegramJWKClient(PyJWKClient):
-    """PyJWKClient that can read Telegram's answer.
-
-    Telegram's JWKS endpoint gzips its body about half the time, whatever the request says (an "Accept-Encoding:
-    identity" header does not stop it), and PyJWKClient reads the raw bytes: json.load failed with a UnicodeDecodeError
-    and the login answered 500. httpx2 unzips the body; anything it cannot read is a PyJWKClientConnectionError, which
-    verify_telegram_id_token turns into a 502.
-    """
+    """Telegram sometimes sends its keys gzipped and PyJWKClient cannot read them."""
 
     def fetch_data(self):
         try:

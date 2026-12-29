@@ -1,16 +1,8 @@
-services/auth-service/
-├── Dockerfile
-├── requirements.txt
-└── app/
-    ├── __init__.py
-    ├── main.py          # main FastAPI app
-    ├── core/
-    │   ├── __init__.py
-    │   ├── config.py    # env and constant value
-    │   └── security.py  # Verify OIDC Telegram, crate/decode JWT, HTTPBearer
-    ├── schemas/
-    │   ├── __init__.py
-    │   └── auth.py      # Pydantic Models (Request, Response, Error)
-    └── routers/
-        ├── __init__.py
-        └── auth.py      # Endpoint /telegram and /me
+# auth-service
+
+Login con Telegram (porta 8001).
+
+- `POST /telegram`: riceve l'`id_token` di Telegram, lo verifica e restituisce un nostro JWT (dura 24 ore)
+- `GET /me`: utente a cui appartiene il token. Lo usano anche i due PCS per sapere chi sta chiamando
+
+Gli utenti sono salvati da `user-data-service`. Variabili: `TELEGRAM_CLIENT_ID`, `JWT_SECRET`.
