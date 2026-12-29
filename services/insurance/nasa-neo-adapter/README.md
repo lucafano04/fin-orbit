@@ -8,7 +8,7 @@ Adapter for the NASA NeoWs `/feed` API. Fetches near-Earth object close approach
 ## Environment variables
 | Variable | Default | Description |
 | --- | --- | --- |
-| `NASA_API_KEY` | `DEMO_KEY` | NASA Open APIs key (`api.nasa.gov`) |
+| `NASA_API_KEY` | none | key from `api.nasa.gov` (`DEMO_KEY` works, with a low limit) |
 | `NASA_BASE_URL` | `https://api.nasa.gov/neo/rest/v1` | Upstream base URL |
 | `UPSTREAM_TIMEOUT_SECONDS` | `10.0` | HTTP timeout toward NASA |
 

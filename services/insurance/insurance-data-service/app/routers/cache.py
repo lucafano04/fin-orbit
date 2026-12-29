@@ -60,7 +60,6 @@ def get_esa_cache(
 
     stmt = select(EsaRiskObjectModel.__table__)
     if designations:
-        print(f"Filtering ESA cache items for designations: {designations}")
         stmt = stmt.where(EsaRiskObjectModel.designation.in_(designations))
     if start_date:
         start_dt = datetime.combine(start_date, datetime.min.time(), tzinfo=timezone.utc)
@@ -92,7 +91,7 @@ def put_esa_cache(body: EsaCacheUpsert, db: Session = Depends(get_db)):
     now = datetime.now(timezone.utc)
     expires = now + timedelta(hours=body.ttl_hours)
 
-    # 1. Bulk Upsert of all ESA risk objects, con "upsert" for uniqueness on "designation"
+    # insert or update all the objects
     rows_data = [{**item.model_dump(), "synced_at": now} for item in body.items]
     if rows_data:
         stmt = pg_insert(EsaRiskObjectModel).values(rows_data)
@@ -105,10 +104,9 @@ def put_esa_cache(body: EsaCacheUpsert, db: Session = Depends(get_db)):
             stmt.on_conflict_do_update(index_elements=["designation"], set_=update_cols)
         )
 
-    # 2. Remove any ESA risk objects that were not included in this upsert (i.e., they are stale)
+    # delete the ones ESA removed from the list
     db.execute(delete(EsaRiskObjectModel).where(EsaRiskObjectModel.synced_at < now))
 
-    # 3. Upsert of the ESA cache metadata row, con "upsert" for uniqueness on "source"
     meta_stmt = pg_insert(EsaCacheMetadata).values(
         source="esa_risk",
         fetched_at=now,
@@ -126,7 +124,6 @@ def put_esa_cache(body: EsaCacheUpsert, db: Session = Depends(get_db)):
         )
     )
 
-    # One single commit for all changes (upsert of risk objects + upsert of metadata)
     db.commit()
 
     return EsaCacheResponse(

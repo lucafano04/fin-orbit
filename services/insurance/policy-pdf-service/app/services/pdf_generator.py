@@ -1,4 +1,4 @@
-"""Stateless PDF generator for NEO Impact Insurance policies using fpdf2."""
+"""PDF delle polizze (fpdf2)."""
 from __future__ import annotations
 
 from .helper_function import _compute_megatonnes
@@ -24,7 +24,7 @@ _COVERAGE_TYPE_LABELS = {
     3: "Event",
 }
 
-# Brevi descrizioni per l'elenco puntato nella sezione introduttiva
+# testi dell'elenco puntato iniziale
 _COVERAGE_TYPE_SUMMARIES: dict[int, tuple[str, str]] = {
     1: (
         "Person",
@@ -40,9 +40,7 @@ _COVERAGE_TYPE_SUMMARIES: dict[int, tuple[str, str]] = {
     ),
 }
 
-# ==============================================================================
-# TERMINI E CONDIZIONI (puliti e senza a capo forzati)
-# ==============================================================================
+# termini e condizioni
 
 _POLICY_PLAN_TERMS: dict[str, tuple[str, str]] = {
     "esa": (
@@ -128,8 +126,6 @@ _GENERAL_TERMS_TEXT = inspect.cleandoc(
     """
 )
 
-# ==============================================================================
-
 _DEJAVU_REGULAR_PATHS = [
     "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
     "/usr/share/fonts/TTF/DejaVuSans.ttf",
@@ -143,7 +139,7 @@ _DEJAVU_ITALIC_PATHS = [
     "/usr/share/fonts/TTF/DejaVuSans-Oblique.ttf",
 ]
 
-# Palette colori (Slate / Emerald / Accent / Expiry Amber)
+# colori
 _COLOR_DARK = (15, 23, 42)         # #0F172A
 _COLOR_SLATE = (51, 65, 85)        # #334155
 _COLOR_MUTED = (100, 116, 139)     # #64748B
@@ -153,9 +149,9 @@ _COLOR_BORDER = (203, 213, 225)    # #CBD5E1
 _COLOR_ACCENT = (14, 116, 144)     # #0E7490
 _COLOR_ACTIVE_BG = (220, 252, 231) # #DCFCE7
 _COLOR_ACTIVE_FG = (22, 101, 52)   # #166534
-_COLOR_EXPIRY = (180, 83, 9)       # #B45309 (Ambra scuro per evidenziare Valid Until)
+_COLOR_EXPIRY = (180, 83, 9)       # #B45309 valid until
 
-# Colori per i 3 tipi di copertura (Person / Building / Event)
+# un colore per tipo di copertura
 _COLOR_PERSON =   (9, 119, 5)     # #097705
 _COLOR_BUILDING = (217, 134, 40)  # #d98628
 _COLOR_EVENT =    (109, 40, 217)
@@ -170,7 +166,7 @@ SubjectRegistry = dict[SubjectKey, tuple[str, int]]
 
 
 def _subject_key(subject: InsuredSubject) -> SubjectKey:
-    """Builds a hashable identity tuple for an InsuredSubject without mutating schemas."""
+    """Chiave per riconoscere lo stesso soggetto."""
     if isinstance(subject, PersonDetails):
         return (
             "Person",
@@ -207,7 +203,7 @@ def _get_subject_tag(
     subject: InsuredSubject | None,
     registry: SubjectRegistry,
 ) -> tuple[str, int] | None:
-    """Returns ('Person', 1), ('Building', 1), ('Event', 1), etc., scoped to one PDF."""
+    """Es. ('Person', 1), numerati dentro lo stesso PDF."""
     if subject is None:
         return None
 
@@ -296,7 +292,7 @@ def _find_font(candidates: list[str]) -> str | None:
 
 
 class PolicyPDF(FPDF):
-    """Custom FPDF subclass with Fin-Orbit header, footer, and Unicode glyph support."""
+    """FPDF con header e footer nostri."""
 
     def __init__(self, policy_type: str, status: str) -> None:
         super().__init__(orientation="P", unit="mm", format="A4")
@@ -395,7 +391,7 @@ def _section_title(pdf: PolicyPDF, title: str) -> None:
 
 
 def _resolve_activation_str(policy: PolicyPdfRequest) -> str:
-    """Restituisce la data/ora di attivazione da starts_at o, in mancanza, da coverage_start_date."""
+    """starts_at, oppure coverage_start_date se manca."""
     starts_at = getattr(policy, "starts_at", None)
     if isinstance(starts_at, datetime):
         return starts_at.strftime("%Y-%m-%d %H:%M UTC")
@@ -404,7 +400,7 @@ def _resolve_activation_str(policy: PolicyPdfRequest) -> str:
 
 
 def _get_active_coverage_types(policy: PolicyPdfRequest) -> list[int]:
-    """Estrae in ordine i codici coverage_type (1, 2, 3) effettivamente presenti nella polizza."""
+    """Tipi di copertura presenti nella polizza."""
     cov = policy.coverage
     if isinstance(cov, RangeCoverageResponse):
         return [cov.coverage_type]
@@ -418,7 +414,7 @@ def _get_active_coverage_types(policy: PolicyPdfRequest) -> list[int]:
 
 
 def _draw_summary_card(pdf: PolicyPDF, policy: PolicyPdfRequest) -> None:
-    """Card a 2 colonne: Plan Type e Coverage Type separati, senza Policy Status, Valid Until evidenziato."""
+    """Riquadro con i dati principali."""
     start_y = pdf.get_y()
     card_h = 35
     pdf.set_fill_color(*_COLOR_LIGHT_BG)
@@ -440,14 +436,14 @@ def _draw_summary_card(pdf: PolicyPDF, policy: PolicyPdfRequest) -> None:
     active_from_str = _resolve_activation_str(policy)
     expires_str = policy.expires_at.strftime("%Y-%m-%d %H:%M UTC")
 
-    # Colonna Sinistra (4 righe: Plan Type e Coverage Type separati)
+    # sinistra
     left_rows = [
         ("Plan Type:", policy.policy_type.upper()),
         ("Coverage Type:", cov_type_str),
         ("Coverage Window:", period_str),
         ("Max Insured Sum:", max_cov_str),
     ]
-    # Colonna Destra (4 righe: senza Status, con Total Premium e Valid Until evidenziato)
+    # destra
     right_rows = [
         ("Subscribed On:", subscribed_str),
         ("Active From:", active_from_str),
@@ -458,7 +454,6 @@ def _draw_summary_card(pdf: PolicyPDF, policy: PolicyPdfRequest) -> None:
     for idx in range(4):
         y = start_y + 3.0 + idx * 7.5
 
-        # Colonna Sinistra
         lbl_l, val_l = left_rows[idx]
         pdf.set_xy(18, y)
         pdf.set_font(pdf._font_family, "B", 8.5)
@@ -469,7 +464,6 @@ def _draw_summary_card(pdf: PolicyPDF, policy: PolicyPdfRequest) -> None:
         pdf.set_text_color(*_COLOR_DARK)
         pdf.cell(56, 6, val_l)
 
-        # Colonna Destra
         lbl_r, val_r = right_rows[idx]
         pdf.set_xy(110, y)
         pdf.set_font(pdf._font_family, "B", 8.5)
@@ -499,7 +493,7 @@ def _draw_policy_description(
     policy: PolicyPdfRequest,
     registry: SubjectRegistry,
 ) -> None:
-    """Paragrafi descrittivi tra Overview e Tabella + elenco puntato delle garanzie attive."""
+    """Descrizione della polizza e garanzie attive."""
     _section_title(pdf, "Policy Description & Coverage Summary")
 
     active_from_str = _resolve_activation_str(policy)
@@ -626,7 +620,7 @@ def _build_asteroid_rows(
     policy: PolicyPdfRequest,
     registry: SubjectRegistry,
 ) -> list[dict[str, str]]:
-    """Normalizza gli asteroidi (ESA o Range NASA+ESA) su due righe per evitare tagli."""
+    """Righe della tabella, su due linee altrimenti il testo viene tagliato."""
     rows: list[dict[str, str]] = []
     cov = policy.coverage
 
@@ -717,7 +711,7 @@ def _draw_cost_breakdown_table(
     policy: PolicyPdfRequest,
     registry: SubjectRegistry,
 ) -> None:
-    """Disegna la tabella riassuntiva dei costi con righe a doppia linea."""
+    """Tabella dei costi."""
     rows = _build_asteroid_rows(pdf, policy, registry)
     _section_title(pdf, f"Covered Objects & Cost Breakdown ({len(rows)} object(s))")
 
@@ -821,7 +815,7 @@ def _draw_cost_breakdown_table(
 
 
 def _draw_terms_and_conditions(pdf: PolicyPDF, policy: PolicyPdfRequest) -> None:
-    """Stampa i Termini e Condizioni collegati al piano (ESA/Range) e alle coperture attive."""
+    """Termini del piano e delle coperture attive."""
     _section_title(pdf, "Terms & Conditions")
 
     blocks: list[tuple[str, str]] = []
@@ -845,7 +839,7 @@ def _draw_terms_and_conditions(pdf: PolicyPDF, policy: PolicyPdfRequest) -> None
         pdf.set_text_color(*_COLOR_DARK)
         pdf.cell(0, 5.5, f"{pdf.bullet}  {title}", new_x="LMARGIN", new_y="NEXT")
 
-        # Suddivide solo sui veri paragrafi (doppio a capo) evitando di spezzare le righe
+        # i paragrafi sono separati da una riga vuota
         paragraphs = [p.strip() for p in body_text.split("\n\n") if p.strip()]
         pdf.set_font(pdf._font_family, "", 8)
         pdf.set_text_color(*_COLOR_SLATE)
@@ -860,24 +854,20 @@ def _draw_terms_and_conditions(pdf: PolicyPDF, policy: PolicyPdfRequest) -> None
 
 
 def generate_policy_pdf(policy: PolicyPdfRequest) -> bytes:
-    """Render a complete PDF certificate for the given policy and return raw bytes."""
+    """Ritorna il PDF in bytes."""
     pdf = PolicyPDF(policy_type=policy.policy_type, status=policy.status)
     pdf.alias_nb_pages()
     pdf.add_page()
 
     registry: SubjectRegistry = {}
 
-    # 1. Card riepilogativa (Plan Type e Coverage Type separati, Valid Until colorato)
     _section_title(pdf, "Policy Overview")
     _draw_summary_card(pdf, policy)
 
-    # 2. Descrizione della polizza + elenco puntato delle garanzie selezionate
     _draw_policy_description(pdf, policy, registry)
 
-    # 3. Tabella dettagliata asteroidi + colonna prezzi + totale
     _draw_cost_breakdown_table(pdf, policy, registry)
 
-    # 4. Termini e condizioni puliti e senza a capo spezzati
     _draw_terms_and_conditions(pdf, policy)
 
     return bytes(pdf.output())

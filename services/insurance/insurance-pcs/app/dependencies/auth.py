@@ -1,12 +1,6 @@
-"""FastAPI dependency — extract and optionally validate the caller's identity.
+"""User id of the caller, asked to auth-service.
 
-Delegates token validation entirely to auth-service /me:
-no local JWT decoding inside insurance-pcs.
-
-Using HTTPBearer(auto_error=False) so:
-- Swagger UI shows the "Authorize" button automatically.
-- Requests without an Authorization header are allowed (returns None for anonymous quotes).
-- Requests with an invalid/expired Bearer token still return 401.
+auto_error=False because quotes can also be requested without login.
 """
 from __future__ import annotations
 
@@ -26,13 +20,7 @@ async def get_current_user_id(
     request: Request,
     credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),
 ) -> str | None:
-    """
-    Dependency that returns the internal user_id (UUID string), or None if unauthenticated.
-
-    Raises:
-      401 — invalid/expired token (forwarded from auth-service)
-      503 — auth-service unreachable
-    """
+    """User id, or None without a token."""
     if credentials is None:
         return None
 
@@ -55,9 +43,7 @@ async def get_current_user_id(
 async def require_current_user_id(
     user_id: str | None = Depends(get_current_user_id),
 ) -> str:
-    """
-    Dependency that requires an authenticated caller (returns user_id or raises 401).
-    """
+    """Same as above but the login is required."""
     if user_id is None:
         raise HTTPException(status_code=401, detail="Authentication required")
     return user_id

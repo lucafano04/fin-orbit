@@ -1,6 +1,6 @@
 <template>
   <q-page>
-<!-- 1. Hero Section -->
+<!-- Hero Section -->
     <section
       class="hero-section q-px-md q-py-xl"
       :class="isDark ? 'hero-section--dark' : 'hero-section--light'"
@@ -63,7 +63,7 @@
     </section>
 
     <div class="q-mx-auto q-pa-md q-gutter-y-xl" style="max-width: 1180px">
-      <!-- 2. Trust / KPI Bar -->
+      <!-- Trust / KPI Bar -->
       <section class="row q-col-gutter-md q-pt-md">
         <div v-for="kpi in kpis" :key="kpi.label" class="col-12 col-sm-6 col-md-3">
           <q-card flat bordered class="full-height">
@@ -79,7 +79,7 @@
         </div>
       </section>
 
-      <!-- 3. What We Protect -->
+      <!-- What We Protect -->
       <section>
         <div class="text-center q-mb-lg">
           <h2 class="text-h4 text-weight-bold q-my-none">What We Protect</h2>
@@ -110,7 +110,7 @@
         </div>
       </section>
 
-      <!-- 4. Choose Your Plan -->
+      <!-- Choose Your Plan -->
       <section id="choose-your-plan">
         <div class="text-center q-mb-lg">
           <h2 class="text-h4 text-weight-bold q-my-none">Choose Your Plan</h2>
@@ -204,7 +204,7 @@
         </div>
       </section>
 
-      <!-- 5. How It Works -->
+      <!-- How It Works -->
       <section>
         <div class="text-center q-mb-lg">
           <h2 class="text-h4 text-weight-bold q-my-none">How It Works</h2>
@@ -226,7 +226,7 @@
         </div>
       </section>
 
-      <!-- 6. Live ESA Risk-List -->
+      <!-- Live ESA Risk-List -->
       <section id="esa-risk-list">
         <div class="row items-center justify-between q-mb-md">
           <div>
@@ -310,11 +310,10 @@
         </q-table>
       </section>
 
-      <!-- 7. Our Partners -->
+      <!-- Our Partners -->
       <PartnerCarousel />
 
-      <!-- 8. FAQ Section -->
-      <!-- 8. FAQ Section -->
+      <!-- FAQ Section -->
       <section>
         <div class="text-center q-mb-md">
           <h2 class="text-h4 text-weight-bold q-my-none">Frequently Asked Questions</h2>
@@ -597,7 +596,7 @@ onMounted(() => {
   scroll-margin-top: 64px;
 }
 .hero-section {
-  /* Riempie lo schermo sotto l'header senza diventare troppo bassa o alta */
+  /* tutto lo schermo sotto l'header */
   height: calc(100vh - 50px);
   min-height: 520px;
   max-height: 860px;
@@ -605,14 +604,14 @@ onMounted(() => {
   align-items: center;
   background-size: cover;
   background-repeat: no-repeat;
-  /* Regola la parte verticale da privilegiare (vedi nota sotto) */
+  /* parte dell'immagine da tenere visibile */
   background-position: center 35%;
   transition: background-image 0.25s ease;
 }
 
 .hero-inner {
   width: 100%;
-  max-width: none; /* toglie il limite a 1180px e avvicina il box a sinistra */
+  max-width: none;
   padding-left: clamp(0px, 3vw, 48px);
 }
 

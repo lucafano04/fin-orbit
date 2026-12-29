@@ -1,4 +1,4 @@
-// Typed REST client for insurance-pcs (proxied via /api/insurance -> insurance-pcs:8100).
+// calls to insurance-pcs
 import { api, ApiError } from '@/boot/api'
 import type {
   EsaQuoteRequest,

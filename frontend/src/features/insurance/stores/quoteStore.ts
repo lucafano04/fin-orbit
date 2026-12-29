@@ -1,4 +1,4 @@
-// Reactive state store for the multi-step quote wizard (persisted in sessionStorage so a login redirect keeps the quote).
+// State of the quote wizard, in sessionStorage so it is still there after the login
 import { reactive } from 'vue'
 import type {
   BuildingDetails,
@@ -88,7 +88,7 @@ function loadState(): StoreState {
     const quoteResponse = parsed.quoteResponse ?? null
     const policyResponse = parsed.policyResponse ?? null
     const rawStep = typeof parsed.step === 'number' ? parsed.step : base.step
-    // Don't allow step 3 (review) if there's no quote or policy response, because the user could have cleared the quote by changing the policy type or ESA items.
+    // step 3 needs a quote or a policy
     const safeStep = rawStep >= 3 && !quoteResponse && !policyResponse ? 1 : rawStep
     return {
       step: safeStep,

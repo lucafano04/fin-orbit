@@ -50,7 +50,6 @@ def parse_esa_risk_list(raw_text: str) -> tuple[datetime, list[RiskObject]]:
     data_lines = [l for l in lines[4:] if '|' in l]
     for line in data_lines:
         cols = [c.strip() for c in line.split("|")]
-        # print(f"DEBUG: cols={cols}")
         if len(cols) < 11:
             continue
 

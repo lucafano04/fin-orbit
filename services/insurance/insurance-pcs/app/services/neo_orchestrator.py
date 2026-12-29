@@ -13,7 +13,6 @@ async def get_esa_risk_list(
     limit: int | None = None,
     offset: int = 0,
 ) -> EsaRiskResponse:
-    print(f"Fetching ESA risk list with request_id={request_id}, force_refresh={force_refresh}, designations={designations}, start_date={start_date}, end_date={end_date}, limit={limit}, offset={offset}")
     cached = await data_service_client.get_esa_cache(
         request_id,
         designations=designations,
@@ -40,11 +39,9 @@ async def get_esa_risk_list(
         result_items = saved["items"]
         if designations:
             wanted = set(designations)
-            print(f"Filtering ESA cache items for designations: {wanted}")
             result_items = [
                 item for item in result_items if item["designation"] in wanted
             ]
-            print(f"Filtered ESA cache items: {result_items}")
         if start_date:
             start_dt = datetime.combine(start_date, datetime.min.time(), tzinfo=timezone.utc)
             result_items = [

@@ -20,6 +20,13 @@ app = FastAPI(
 )
 
 
+# prefix added by nginx, without it swagger does not find openapi.json
+@app.middleware("http")
+async def forwarded_prefix(request: Request, call_next):
+    request.scope["root_path"] = request.headers.get("X-Forwarded-Prefix", "")
+    return await call_next(request)
+
+
 @app.exception_handler(UpstreamError)
 async def upstream_error_handler(request: Request, exc: UpstreamError):
     return JSONResponse(

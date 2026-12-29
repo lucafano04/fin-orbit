@@ -1,4 +1,4 @@
-# Postgres lives in profile `common`, so run this area with both profiles:
+# Insurance area, needs also the common profile (postgres):
 #   docker compose --profile common --profile insurance up --build
 services:
   insurance-pcs:

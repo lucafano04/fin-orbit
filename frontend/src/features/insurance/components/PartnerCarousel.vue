@@ -76,7 +76,7 @@ const partners: PartnerItem[] = [
 ]
 
 const itemsPerSlide = computed(() => {
-  if ($q.screen.gt.md) return 3 // cambia a 4 se li vuoi più vicini
+  if ($q.screen.gt.md) return 3
   if ($q.screen.gt.xs) return 2
   return 1
 })
