@@ -1,5 +1,4 @@
 <template>
-  <!-- the screen split in two: side by side, one above the other on a phone -->
   <q-page class="row q-col-gutter-md q-pa-md">
     <div v-for="area in areas" :key="area.to" class="col-12 col-sm-6 column">
       <q-btn
@@ -45,7 +44,6 @@ const $q = useQuasar()
 const isDark = computed(() => $q.dark.isActive)
 
 function isAsteroidArea(area: (typeof areas)[number]): boolean {
-  // Modifica '/insurance' se in home-areas.ts la rotta del pulsante ha un altro path
   return area.to === '/insurance'
 }
 </script>
@@ -59,7 +57,7 @@ function isAsteroidArea(area: (typeof areas)[number]): boolean {
 .home-area-btn--asteroid {
   background-size: cover;
   background-repeat: no-repeat;
-  /* Centra la sfera dell'asteroide lasciando visibile la scia in alto a destra */
+  /* per tenere visibile la scia in alto a destra */
   background-position: 45% center;
   transition: border-color 0.2s ease;
 }
@@ -92,7 +90,6 @@ function isAsteroidArea(area: (typeof areas)[number]): boolean {
     url('/images/home-asteroid-night.webp');
 }
 
-/* the zodiac wheel behind the text, under the same veil as the asteroid */
 .home-area-btn--investments {
   border: 1px solid rgba(15, 23, 42, 0.14);
 }
@@ -135,7 +132,6 @@ body.body--dark .home-area-btn--investments:hover .home-area-sky::after {
 
 .home-area-wheel {
   flex: none;
-  /* wide enough for the text to stay inside the ring of the signs */
   width: min(118%, 680px);
 }
 

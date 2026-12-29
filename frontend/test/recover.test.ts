@@ -3,7 +3,6 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import { recoverFailedPageLoad } from '../src/router/recover'
 
 const page = { render: () => null }
-// what opening a page does once a deploy has removed its file from the server
 const gone = () => Promise.reject(new Error('Failed to fetch dynamically imported module'))
 
 function setup() {

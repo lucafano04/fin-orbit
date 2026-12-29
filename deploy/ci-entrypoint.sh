@@ -1,13 +1,6 @@
 #!/bin/sh
-# Forced command of the SSH key that GitHub Actions deploys with (.github/workflows/deploy.yml).
-# The key can run exactly two things, "deploy dev" and "deploy prod", never a shell: a leaked key can redeploy, nothing else.
-#
-# On the server, once (as root), install it where the deploy user cannot modify it:
-#   install -m 755 -o root -g root deploy/ci-entrypoint.sh /usr/local/bin/finorbit-ci-deploy
-# and in ~deploy/.ssh/authorized_keys put the public key of the workflow as ONE line:
-#   command="/usr/local/bin/finorbit-ci-deploy",restrict ssh-ed25519 AAAA... github-actions-finorbit
-#
-# FINORBIT_ROOT (default /opt/finorbit) is the folder holding the checkouts prod/ and dev/ (see deploy/server-deploy.sh).
+# The SSH key of GitHub Actions can only run this (command="..." in authorized_keys).
+# Install: install -m 755 -o root -g root deploy/ci-entrypoint.sh /usr/local/bin/finorbit-ci-deploy
 set -eu
 
 case "${SSH_ORIGINAL_COMMAND:-}" in

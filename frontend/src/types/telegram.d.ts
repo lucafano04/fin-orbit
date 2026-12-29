@@ -1,4 +1,4 @@
-// What Telegram's login script (https://oauth.telegram.org/js/telegram-login.js) puts on window
+// https://oauth.telegram.org/js/telegram-login.js
 export type TelegramAuthData = { id_token?: string; error?: string }
 
 declare global {

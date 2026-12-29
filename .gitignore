@@ -5,11 +5,12 @@ __pycache__/
 *.pyc
 .venv/
 *.pdf
+*.db
 
-# Local-only documentation: NEVER commit these
-/README.md
+# appunti
 /docs/**/*.md
-# not pushing certs
+
+# local certificates
 infra/nginx/certs/*.crt
 infra/nginx/certs/*.key
 infra/nginx/certs/*.pem

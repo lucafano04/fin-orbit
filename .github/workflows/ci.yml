@@ -1,6 +1,5 @@
 name: CI
 
-# Runs on every pull request, and is called by deploy.yml before anything is deployed (push to dev / main).
 on:
   pull_request:
   workflow_call:
@@ -8,29 +7,26 @@ on:
 permissions:
   contents: read
 
-# a newer push to the same pull request replaces the run in progress; a deploy never cancels another
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # shell scripts, workflows and compose files: the cheap checks, a few seconds
   lint:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - name: shellcheck (every tracked .sh, each with its own shebang)
+      - name: shellcheck
         run: git ls-files '*.sh' | xargs shellcheck
-      - name: actionlint (these workflows)
+      - name: actionlint
         run: docker run --rm -v "$PWD:/repo:ro" -w /repo rhysd/actionlint:1.7.7 -color
-      - name: compose files are valid (development and server mode)
+      - name: check the compose files
         run: |
           cp .env.example .env
           docker compose config -q
           COMPOSE_PATH_SEPARATOR=: COMPOSE_FILE=docker-compose.yml:docker-compose.server.yml HTTPS_PORT=8481 docker compose config -q
 
-  # Signals area (TypeScript, Node 24): types and unit tests, one job per service
   signals:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -52,8 +48,7 @@ jobs:
       - run: npm run typecheck
       - run: npm test
 
-  # same as above, plus a real PostgreSQL (the version of the stack) for the tests of the SQL: without TEST_DATABASE_URL
-  # those 9 tests are skipped
+  # this one needs a real postgres
   signals-data-service:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -82,7 +77,6 @@ jobs:
       - run: npm run typecheck
       - run: npm test
 
-  # Web UI (Quasar): types, unit tests and build
   frontend:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -101,9 +95,6 @@ jobs:
       - run: npm test
       - run: npm run build
 
-  # Insurance area (Python): the services that have tests.
-  # insurance-data-service is not listed yet: test_quote_and_policy_lifecycle posts a quote without the coverage dates that
-  # the model now requires (422 instead of 201). Add it back as soon as that test is updated.
   insurance:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -124,7 +115,6 @@ jobs:
       - run: pip install -r requirements.txt pytest httpx2
       - run: python -m pytest -q tests
 
-  # auth-service (Python): reading the keys Telegram signs the sign-in tokens with
   auth:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -141,8 +131,7 @@ jobs:
       - run: pip install -r requirements.txt pytest
       - run: python -m pytest -q tests
 
-  # The whole stack, in server mode, exactly as the server runs it: builds the 15 images, starts them, waits for the health
-  # checks through nginx and fails if anything but nginx on 127.0.0.1 is published (the same checks deploy does on the server).
+  # starts everything like on the server
   stack:
     runs-on: ubuntu-latest
     timeout-minutes: 25
