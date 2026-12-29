@@ -1,8 +1,4 @@
-// sentiment-service (Business Logic layer, Signals area, port 8204).
-//   npm run dev        -> http://localhost:8204 (Swagger UI at /docs, spec at /openapi.json)
-//   npm test           -> unit + API tests;  npm run typecheck
-//   npm run openapi    -> regenerate docs/api/sentiment-service.openapi.json (commit it when the API changes)
-//   curl -X POST localhost:8204/analyze -H 'Content-Type: application/json' -d '{"text":"A great day for new beginnings."}'
+// sentiment-service, port 8204
 import { randomUUID } from 'node:crypto'
 import Fastify from 'fastify'
 import swagger from '@fastify/swagger'

@@ -1,5 +1,4 @@
 <template>
-  <!-- the three zones are the signals, the mark is this score; the words below say the same without colour -->
   <div role="img" :aria-label="`Score ${score.toFixed(2)} on a scale from -1 to +1. ${LEGEND}.`" :class="{ compact }">
     <div class="bar">
       <div class="zone signal-sell" :style="{ width: `${percent(SELL_AT)}%` }" />
@@ -46,7 +45,6 @@ const LEGEND = `Sell up to ${SELL_AT} Â· Hold between ${SELL_AT} and ${BUY_AT} Â
   width: 6px;
   border-radius: 3px;
   transform: translateX(-50%);
-  /* the text colour, with a ring of the page's own: white on the dark theme, black on the light one */
   background: currentcolor;
   box-shadow: 0 0 0 2px var(--signals-surface);
 }

@@ -1,12 +1,4 @@
-// signals-pcs (Process-Centric layer, Signals area, port 8200). /signals/* is public; /favourites needs a login.
-// Orchestrates wikidata-adapter, horoscope-adapter, sentiment-service and signals-data-service (see flow.ts).
-//   npm run dev        -> http://localhost:8200 (Swagger UI at /docs; needs the four services, see compose)
-//   npm test           -> tests with the four services faked;  npm run typecheck
-//   npm run openapi    -> regenerate docs/api/signals-pcs.openapi.json (commit it when the API changes)
-//   curl 'localhost:8200/signals/top?limit=5'
-//   curl 'localhost:8200/signals/Q312'        (Q312 = Apple)
-//   curl -H "Authorization: Bearer $TOKEN" 'localhost:8200/favourites'   (private; TOKEN from auth-service, see /docs "Authorize")
-// Env: WIKIDATA_ADAPTER_URL, HOROSCOPE_ADAPTER_URL, DATA_SERVICE_URL, SENTIMENT_SERVICE_URL, AUTH_SERVICE_URL (defaults = compose names).
+// signals-pcs, port 8200. The steps are in flow.ts, the urls of the other services in config.ts
 import { randomUUID } from 'node:crypto'
 import Fastify from 'fastify'
 import swagger from '@fastify/swagger'
@@ -198,7 +190,14 @@ export async function buildApp(opts: { logger?: boolean; clients: Clients; now?:
       components: { securitySchemes: { bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT', description: 'JWT issued by auth-service (POST /api/auth/telegram)' } } },
     },
   })
-  await app.register(swaggerUi, { routePrefix: '/docs' })
+  await app.register(swaggerUi, {
+    routePrefix: '/docs',
+    // behind nginx the "Try it out" calls need the /api/signals prefix
+    transformSpecification: (spec, req) => {
+      const prefix = req.headers['x-forwarded-prefix']
+      return prefix ? { ...spec, servers: [{ url: prefix }] } : spec
+    },
+  })
 
   app.addHook('onSend', async (req, reply) => {
     reply.header('X-Request-Id', req.id)
@@ -210,7 +209,7 @@ export async function buildApp(opts: { logger?: boolean; clients: Clients; now?:
     const status = err.validation ? 422 : (err.statusCode ?? 500)
     const code = err.validation ? 'validation_error' : status >= 500 && status !== 502 ? 'internal_error' : (HTTP_CODES[status] ?? 'http_error')
     if (status >= 500) req.log.error(err)
-    // 502 messages are ours ("wikidata-adapter timed out"), never a raw upstream body; other 5xx stay opaque
+    // 502 messages are written by us, the other 5xx stay generic
     return reply.status(status).send(envelope(req.id, code, status >= 500 && status !== 502 ? 'internal error' : err.message))
   })
   app.setNotFoundHandler((req, reply) => reply.status(404).send(envelope(req.id, 'not_found', 'route not found')))
@@ -227,9 +226,7 @@ export async function buildApp(opts: { logger?: boolean; clients: Clients; now?:
     return reply.status(422).send(envelope(req.id, out.reason, UNAVAILABLE[out.reason]))
   })
 
-  // Private routes. The caller is identified by asking auth-service (GET /me with the caller's own Authorization header)
-  // BEFORE anything else (onRequest): a bad token is a 401 even when the parameters are also wrong, and the user uuid
-  // that auth-service answers is the only identity used: it is never read from the path, query or body.
+  // private routes: the user id always comes from auth-service, never from the request
   await app.register(async (priv) => {
     priv.decorateRequest('user', null)
     priv.addHook('onRequest', async (req, reply) => {

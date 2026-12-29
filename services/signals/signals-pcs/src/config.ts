@@ -1,5 +1,4 @@
-// URLs default to the compose service names; timeouts are above the timeouts of the services themselves
-// (wikidata-adapter spends at most 22 s per Wikidata query, retries included, and /companies/top makes two).
+// timeouts have to be longer than the ones inside the services (wikidata can take 22 s per query)
 export function loadConfig(env: Record<string, string | undefined> = process.env) {
   return {
     port: Number(env.PORT ?? 8200),

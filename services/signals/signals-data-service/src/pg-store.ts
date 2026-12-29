@@ -16,7 +16,7 @@ const FAVOURITE = 'company_id, company_name, added_at'
 
 const favourite = (r: Row) => ({ ...r, added_at: iso(r.added_at) }) as unknown as Favourite
 
-const top = (r: Row) => ({ ...r, fetched_at: iso(r.fetched_at) }) as unknown as StoredTop // pg parses JSONB into objects by itself
+const top = (r: Row) => ({ ...r, fetched_at: iso(r.fetched_at) }) as unknown as StoredTop // pg already parses JSONB
 const horoscope = (r: Row) => ({ ...r, fetched_at: iso(r.fetched_at) }) as unknown as StoredHoroscope
 const signal = (r: Row) => ({ ...r, computed_at: iso(r.computed_at) }) as unknown as StoredSignal
 
@@ -69,7 +69,7 @@ export function pgStore(pool: Pick<Pool, 'query'>): Store {
         `INSERT INTO top_companies (day, items) VALUES ($1, $2::jsonb)
          ON CONFLICT (day) DO UPDATE SET items = EXCLUDED.items, fetched_at = now()
          RETURNING ${TOP}`,
-        [date, JSON.stringify(items)], // an array must be sent as JSON text: pg would turn a JS array into a PostgreSQL array
+        [date, JSON.stringify(items)], // pg would send a JS array as a postgres array
       )
       return top(rows[0])
     },

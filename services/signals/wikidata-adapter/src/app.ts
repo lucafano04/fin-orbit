@@ -1,10 +1,4 @@
-// wikidata-adapter (Adapter layer, Signals area, port 8201).
-//   npm run dev        -> http://localhost:8201 (Swagger UI at /docs, spec at /openapi.json)
-//   npm test           -> unit + API tests (Wikidata is stubbed);  npm run typecheck
-//   npm run openapi    -> regenerate docs/api/wikidata-adapter.openapi.json (commit it when the API changes)
-//   curl 'localhost:8201/companies?ids=Q312,Q2283'      (Q312 = Apple, Q2283 = Microsoft; the query takes a few seconds)
-//   curl 'localhost:8201/companies/top?limit=10'        (S&P 500 by Wikidata market cap, with CEO; 2 queries)
-// Env: WIKIDATA_USER_AGENT (Wikimedia asks for a descriptive UA, ideally with contact info), WIKIDATA_TIMEOUT_MS (per attempt, default 20000). 429/502/503/504 are retried at most twice within 22 s in total.
+// wikidata-adapter, port 8201. Env: WIKIDATA_USER_AGENT, WIKIDATA_TIMEOUT_MS
 import { randomUUID } from 'node:crypto'
 import Fastify from 'fastify'
 import swagger from '@fastify/swagger'
@@ -122,7 +116,7 @@ export async function buildApp(opts: { logger?: boolean; runQuery?: RunQuery; no
     const status = err.validation ? 422 : (err.statusCode ?? 500)
     const code = err.validation ? 'validation_error' : status >= 500 && status !== 502 ? 'internal_error' : (HTTP_CODES[status] ?? 'http_error')
     if (status >= 500) req.log.error(err)
-    // 502 messages are ours ("wikidata timed out"), never a raw upstream body; other 5xx stay opaque
+    // 502 messages are written by us, the other 5xx stay generic
     return reply.status(status).send(envelope(req.id, code, status >= 500 && status !== 502 ? 'internal error' : err.message))
   })
   app.setNotFoundHandler((req, reply) => reply.status(404).send(envelope(req.id, 'not_found', 'route not found')))
@@ -138,7 +132,7 @@ export async function buildApp(opts: { logger?: boolean; runQuery?: RunQuery; no
     const caps = pickMarketCaps(await runQuery(buildTopQuery(since))).slice(0, req.query.limit)
     if (!caps.length) return { items: [] }
     const ids = caps.map((c) => c.id)
-    const companies = toCompanies(await runQuery(buildQuery(ids)), ids) // 2nd call needs the ids of the 1st
+    const companies = toCompanies(await runQuery(buildQuery(ids)), ids)
     const items: TopCompany[] = companies.map((c) => {
       const { id, ...market_cap } = caps.find((m) => m.id === c.id)!
       return { ...c, market_cap }

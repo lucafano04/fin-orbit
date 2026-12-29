@@ -1,9 +1,4 @@
-// horoscope-adapter (Adapter layer, Signals area, port 8202).
-//   npm run dev        -> http://localhost:8202 (Swagger UI at /docs, spec at /openapi.json)
-//   npm test           -> unit + API tests (the horoscope source is stubbed);  npm run typecheck
-//   npm run openapi    -> regenerate docs/api/horoscope-adapter.openapi.json (commit it when the API changes)
-//   curl 'localhost:8202/horoscopes/daily?sign=aries'
-// Env: HOROSCOPE_BASE_URL (default https://freehoroscopeapi.com), HOROSCOPE_USER_AGENT, HOROSCOPE_TIMEOUT_MS (default 10000).
+// horoscope-adapter, port 8202. Env: HOROSCOPE_BASE_URL, HOROSCOPE_USER_AGENT, HOROSCOPE_TIMEOUT_MS
 import { randomUUID } from 'node:crypto'
 import Fastify from 'fastify'
 import swagger from '@fastify/swagger'
@@ -77,7 +72,7 @@ export async function buildApp(opts: { logger?: boolean; fetchDaily?: FetchDaily
     const status = err.validation ? 422 : (err.statusCode ?? 500)
     const code = err.validation ? 'validation_error' : status >= 500 && status !== 502 ? 'internal_error' : (HTTP_CODES[status] ?? 'http_error')
     if (status >= 500) req.log.error(err)
-    // 502 messages are ours ("horoscope source timed out"), never a raw upstream body; other 5xx stay opaque
+    // 502 messages are written by us, the other 5xx stay generic
     return reply.status(status).send(envelope(req.id, code, status >= 500 && status !== 502 ? 'internal error' : err.message))
   })
   app.setNotFoundHandler((req, reply) => reply.status(404).send(envelope(req.id, 'not_found', 'route not found')))

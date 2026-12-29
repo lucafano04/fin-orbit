@@ -6,7 +6,7 @@ import type { StoredSignal } from './stored-signal.ts'
 import type { StoredTop } from './stored-top.ts'
 import type { TopCompany } from './top-company.ts'
 
-// Persistence port of the service. `put*` are idempotent upserts; `get*` return null on a cache miss.
+// get* return null when there is nothing
 export interface Store {
   ping(): Promise<void>
   getHoroscope(sign: Sign, date: string): Promise<StoredHoroscope | null>
@@ -15,7 +15,6 @@ export interface Store {
   putSignal(companyId: string, date: string, input: SignalInput): Promise<StoredSignal>
   getTop(date: string): Promise<StoredTop | null>
   putTop(date: string, items: TopCompany[]): Promise<StoredTop>
-  // Favourites are not a cache: they are the user's own data. `userId` is the uuid given by auth-service.
   listFavourites(userId: string): Promise<Favourite[]> // oldest first
   putFavourite(userId: string, companyId: string, companyName: string | null): Promise<Favourite> // upsert, keeps added_at
   deleteFavourite(userId: string, companyId: string): Promise<void> // idempotent

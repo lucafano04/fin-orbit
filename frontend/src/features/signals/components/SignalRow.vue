@@ -1,5 +1,5 @@
 <template>
-  <!-- one company in a list: the whole row opens it, except the button in the `action` slot -->
+  <!-- the whole row is a link, except the action slot -->
   <q-item class="signal-row">
     <q-item-section v-if="rank" side class="signals-number signals-muted rank">{{ rank }}</q-item-section>
     <q-item-section avatar class="sign">

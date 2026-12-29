@@ -1,5 +1,4 @@
 <template>
-  <!-- always the word, never the colour alone; the same soft badges as the insurance tables -->
   <q-badge :class="['risk-badge', `risk-badge--${TONES[value]}`]" :label="value.toUpperCase()" />
 </template>
 

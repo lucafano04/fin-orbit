@@ -116,7 +116,6 @@ body .plate.active {
   font-weight: 700;
   text-anchor: middle;
 }
-/* the companies swing into their signs once, when the ranking arrives */
 @media (prefers-reduced-motion: no-preference) {
   .tiles {
     animation: settle 0.9s cubic-bezier(0.16, 1, 0.3, 1);

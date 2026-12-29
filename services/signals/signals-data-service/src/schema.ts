@@ -1,10 +1,8 @@
-// Schema owned by this service (ADR-003): created at startup, idempotent, so it also works on a database
-// volume that already exists (the infra init script only creates the empty `signals` database and role).
-// `day` columns are DATE; the store reads them as text so they never go through a JS Date (timezone shifts).
+// Tables are created at startup if missing. Days are read as text to avoid timezone problems
 import type { Pool } from 'pg'
 import { SIGNS } from './signs.ts'
 
-const signList = SIGNS.map((s) => `'${s}'`).join(', ') // constant from our own code
+const signList = SIGNS.map((s) => `'${s}'`).join(', ')
 
 export const SCHEMA = `
 CREATE TABLE IF NOT EXISTS horoscopes (

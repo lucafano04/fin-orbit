@@ -9,14 +9,13 @@ if (!url) throw new Error('DATABASE_URL is required, e.g. postgresql://signals:<
 const pool = new pg.Pool({ connectionString: url })
 const app = await buildApp({ logger: true, store: pgStore(pool) })
 
-// Without this listener an idle connection lost when PostgreSQL restarts (57P01) is an unhandled 'error' event
-// that kills the process. The pool drops the dead client and reconnects on the next query; /health shows 503 meanwhile.
+// without this the process dies when postgres restarts
 pool.on('error', (err) => app.log.error(err, 'idle PostgreSQL client error'))
 
 app.addHook('onClose', async () => {
   await pool.end()
 })
-// as PID 1 in a container Node ignores SIGTERM unless handled: close the pool and stop at once
+// node as PID 1 ignores SIGTERM
 for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => app.close().then(() => process.exit(0)))
 
 await migrate(pool)
