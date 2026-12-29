@@ -1,7 +1,4 @@
-// TypeScript interfaces mirroring insurance-pcs Pydantic schemas:
-// - app/schemas/neo.py
-// - app/schemas/quote.py
-// - app/schemas/policy.py
+// same fields as the schemas of insurance-pcs
 
 export type CoverageType = 1 | 2 | 3 // 1: Person, 2: Building, 3: Event
 export type EsaInsuranceType = 'exact' | 'cum'

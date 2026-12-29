@@ -1,9 +1,4 @@
-"""HTTP client for auth-service /me.
-
-Insurance-pcs delegates token validation entirely to auth-service:
-it forwards the Bearer token as-is and uses the returned user id.
-No local JWT decoding inside insurance-pcs.
-"""
+"""Client for auth-service: the token is checked there, not here."""
 from __future__ import annotations
 
 import httpx2
@@ -14,22 +9,15 @@ _ME_PATH = "/me"
 
 
 class AuthServiceAuthError(Exception):
-    """Raised when auth-service returns 401 — propagate as 401 to the client."""
+    """Token not valid, 401 to the client."""
 
 
 class AuthServiceUnavailableError(Exception):
-    """Raised on network / 5xx errors — propagate as 503."""
+    """auth-service does not answer, 503 to the client."""
 
 
 async def get_current_user(token: str, request_id: str | None = None) -> dict:
-    """
-    Call GET /me on auth-service with the caller's Bearer token.
-
-    Returns the user dict (contains at least 'id' / 'user_id').
-    Raises:
-      AuthServiceAuthError        — 401 from auth-service (bad/expired token)
-      AuthServiceUnavailableError — network error or 5xx
-    """
+    """Returns the user that owns the token."""
     headers: dict[str, str] = {"Authorization": f"Bearer {token}"}
     if request_id:
         headers["X-Request-Id"] = request_id

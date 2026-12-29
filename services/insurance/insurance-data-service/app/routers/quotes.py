@@ -29,7 +29,6 @@ def _to_response(quote: Quote) -> QuoteResponse:
         coverage=quote.payload,
         created_at=_ensure_utc(quote.created_at),
         expires_at=expires
-        # is_expired=now > expires,
     )
 
 

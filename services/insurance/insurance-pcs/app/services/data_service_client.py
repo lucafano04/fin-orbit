@@ -49,7 +49,6 @@ async def get_esa_cache(
     params = {}
     if designations:
         params["designations"] = designations
-    print(f"Fetching ESA cache with request_id={request_id}, designations={designations}, start_date={start_date}, end_date={end_date}")
     if start_date:
         params["start_date"] = start_date.isoformat()
     if end_date:
@@ -140,7 +139,7 @@ async def put_nasa_cache(
     return resp.json()
 
 
-#  --------------  Handle the save of ESA/RANGE quote results to the data service cache  --------------
+# quotes
 async def save_quote(body: QuoteCreate, request_id: str) -> QuoteResponse:
     async with httpx2.AsyncClient(timeout=settings.http_timeout_seconds) as client:
         try:

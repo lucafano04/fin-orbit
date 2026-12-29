@@ -15,7 +15,7 @@ Adapter for the ESA NEOCC Risk List (`esa_risk_list`). Fetches the pipe-delimite
 | 1979XB | 500 | `*` | 2056-12-12 21:38 | 2.34E-7 | -2.82 | 0 | 27.54 | 2056-2113 | 7.34E-7 | -2.70 |
 | 2000SG344 | 40 | `*` | 2071-09-16 00:54 | 8.95E-4 | -3.18 | 0 | 11.27 | 2069-2122 | 2.82E-3 | -2.77 |
 
-## Sample upstram response (raw)
+## Sample upstream response (raw)
 ```text
 Last Update: 2026-03-05 17:37 UTC
            Object             |    Diameter    |             VI Max                                   |          VIs                  |
@@ -26,6 +26,3 @@ AAAAAAAAAAAA AAAAAAAAAAAAAAAA | NNNN |    A    | YYYY-MM-DD HH:MM | EEEEEEEE | N
 1979XB                        |  500 |    *    | 2056-12-12 21:38 |  2.34E-7 |  -2.82 |  0 |   27.54  | 2056-2113 |  7.34E-7 |  -2.70 |
 2000SG344                     |   40 |    *    | 2071-09-16 00:54 |  8.95E-4 |  -3.18 |  0 |   11.27  | 2069-2122 |  2.82E-3 |  -2.77 |
 ```
-
-
-

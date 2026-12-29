@@ -74,7 +74,7 @@ class RangeQuoteRequest(BaseModel):
         return self
 
 
-# ------ ESA Coverage Response after calculation of the premium -----
+# ESA coverage with the premium
 
 class EsaRiskObject(BaseModel):
     designation: str = Field(examples=["65803"])
@@ -109,7 +109,7 @@ class EsaCoverageResponse(BaseModel):
 
 
 
-# ------ NASA Coverage Response after calculation of the premium -----
+# NASA coverage with the premium
 
 class NasaCloseApproachObject(BaseModel):
     neo_id: str = Field(examples=["2101955"])
@@ -125,8 +125,6 @@ class NasaCloseApproachObject(BaseModel):
 
 class NasaCoverageResponseItem(BaseModel):
     insurance_type: Literal["range"]
-    # coverage_amount: float = Field(gt=0, le=55_000_000)
-    # coverage_type: int = Field(gt=0, le=3, description="Different coverage (1: Person, 2: Building, 3: Event)")
     premium: float = Field()
     object: NasaCloseApproachObject
 
@@ -143,7 +141,7 @@ class RangeCoverageResponse(BaseModel):
     esa_items: list[EsaCoverageResponseItem] = Field()
 
 
-# ----------- EsaQuoteResponse and RangeQuoteResponse from quote data service -------------
+# quotes saved in the data service
 class QuoteCreate(BaseModel):
     quote_type: Literal["range", "esa"]
     total_premium: float

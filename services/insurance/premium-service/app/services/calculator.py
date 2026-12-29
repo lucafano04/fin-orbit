@@ -7,17 +7,8 @@ from app.core.config import settings
 
 
 def _compute_megatonnes(velocity_km_s: float, diameter_m: float) -> float:
-    """
-    Compute the energy of an impact in megatonnes of TNT equivalent.
-
-    Args:
-        velocity_km_s (float): Velocity of the object in kilometers per second.
-        diameter_m (float): Diameter of the object in meters.
-
-    Returns:
-        float: Energy of the impact in megatonnes of TNT equivalent.
-    """
-    mass_kg = (4 / 3) * math.pi * (diameter_m / 2) ** 3 * settings.asteroid_density  # Assuming a density of 3000 kg/m^3
+    """Impact energy in megatonnes of TNT."""
+    mass_kg = (4 / 3) * math.pi * (diameter_m / 2) ** 3 * settings.asteroid_density
     velocity_m_s = velocity_km_s * 1000
     kinetic_energy_joules = 0.5 * mass_kg * velocity_m_s ** 2
 
@@ -30,66 +21,36 @@ def _compute_megatonnes(velocity_km_s: float, diameter_m: float) -> float:
 
 
 def _compute_impact_probability_on_asset(impact_probability: float, megatonnes: float, coverage_type: int) -> float:
-    """
-    Compute the expected impact probability on an asset based on the impact probability, energy, and coverage type.
-
-    Args:
-        impact_probability (float): Probability of impact (between 0 and 1).
-        megatonnes (float): Energy of the impact in megatonnes of TNT equivalent.
-        coverage_type (int): Type of coverage (1: Person, 2: Building, 3: Event).
-
-    Returns:
-        float: Expected impact on the asset.
-    """
+    """Probability that the impact damages the insured asset (coverage_type 1: person, 2: building, 3: event)."""
 
     if megatonnes >= settings.catastrophic_Mt:
         return impact_probability
 
-    damage_radius = settings.coverage_type_radius_constant[coverage_type] * (megatonnes ** (1 / 3))  # Simplified damage radius formula
-    f = min(1.0, (math.pi*damage_radius**2) / settings.earth_surface)  # 51000000 = circa Earth's surface area in km^2 
+    damage_radius = settings.coverage_type_radius_constant[coverage_type] * (megatonnes ** (1 / 3))  # km
+    f = min(1.0, (math.pi*damage_radius**2) / settings.earth_surface)  # share of the Earth hit by the damage
     return impact_probability * f
 
 
 
 def _compute_premium_per_object(impact_probability: float, coverage_amount: float, apply_betteridge_factor: bool = True) -> float:
-    """
-    Compute the insurance premium for a single object based on the impact probability and coverage amount.
-
-    Args:
-        impact_probability (float): Probability of impact (between 0 and 1).
-        coverage_amount (float): Coverage amount in the policy.
-        apply_betteridge_factor (bool): Whether to apply the inverse Betteridge factor.
-
-    Returns:
-        float: Calculated premium for the object.
-    """
+    """Premium for one object, never below the minimum."""
     if apply_betteridge_factor:
         impact_probability = impact_probability ** settings.inverse_betteridge_factor
-        # print(f"DEBUG: impact_probability after applying inverse Betteridge factor: {impact_probability}")
 
     premium = impact_probability * coverage_amount
     return max(premium, settings.min_premium_amount)
 
 
 
-# ---- ESA premium Calculation ---
+# ESA
 
 def compute_esa_total_premium(esa_objects: EsaCoverage) -> EsaCoverageResponse:
-    """
-    Compute the total insurance premium for a list of ESA risk objects.
-
-    Args:
-        esa_objects (EsaCoverage): List of ESA risk objects with their respective coverage amounts and types.
-
-    Returns:
-        EsaCoverageResponse: The response containing the total premium and the items with their calculated premiums.
-    """
+    """Premium of every ESA object and total."""
     EsaCoverageResponse_items = []
     total_premium = 0.0
 
     
     for obj in esa_objects.items:
-        # print(f"DEBUG: obj={obj}")
         impact_p = 0.0
         total_coc = 0.0
         coverage_amount = obj.coverage_amount
@@ -108,9 +69,7 @@ def compute_esa_total_premium(esa_objects: EsaCoverage) -> EsaCoverageResponse:
 
         if obj.insurance_type == "cum":
             impact_p = esa_obj.impact_probability_cum
-            # years_of_coverage_interval = int(esa_obj.years_range.split("-")[1]) - int(esa_obj.years_range.split("-")[0]) + 1
             palermo_scale = esa_obj.palermo_scale_cum
-            # years_until_impact = int(esa_obj.years_range.split("-")[0]) - datetime.now().year
             start_year, end_year = map(int, esa_obj.years_range.split("-"))
             current_year = datetime.now(timezone.utc).year
             effective_start = max(start_year, current_year)
@@ -127,11 +86,9 @@ def compute_esa_total_premium(esa_objects: EsaCoverage) -> EsaCoverageResponse:
             )
             coc = coverage_amount * annual_rate
             total_coc = coc * ((1 - (1 + settings.annual_rate_for_state_bonds) ** - years_of_coverage_interval)/settings.annual_rate_for_state_bonds) * (1 + settings.annual_rate_for_state_bonds)** - years_until_impact
-            # print(f"DEBUG: obj={esa_obj.designation}, impact_p={impact_p}, palermo_scale={palermo_scale}, years_of_coverage_interval={years_of_coverage_interval}, years_until_impact={years_until_impact}, coc={coc}, total_coc={total_coc}")
     
         elif obj.insurance_type == "exact":
             impact_p = esa_obj.impact_probability_max
-            # years_of_coverage_interval = obj.vi_max_at.year
             palermo_scale = esa_obj.palermo_scale_max
             years_until_impact = max(0.0, (esa_obj.vi_max_at - datetime.now(timezone.utc)).days / 365.25)
             annual_rate = min(
@@ -144,7 +101,6 @@ def compute_esa_total_premium(esa_objects: EsaCoverage) -> EsaCoverageResponse:
             impact_date = esa_obj.vi_max_at.date()
             coverage_start_date = impact_date - timedelta(days=1)
             coverage_end_date = impact_date + timedelta(days=1)
-            # print(f"DEBUG: obj={esa_obj.designation}, impact_p={impact_p}, palermo_scale={palermo_scale}, years_until_impact={years_until_impact}, coc={coc}, total_coc={total_coc}")
             
         else:
             raise InsuranceTypeError(f"Unknown insurance type: {obj.insurance_type}. Must be either 'exact' or 'cum'.")
@@ -153,16 +109,6 @@ def compute_esa_total_premium(esa_objects: EsaCoverage) -> EsaCoverageResponse:
         megatonnes = _compute_megatonnes(esa_obj.velocity_km_s, esa_obj.diameter_m)
         impact_probability_on_asset = _compute_impact_probability_on_asset(impact_p, megatonnes, obj.coverage_type)
         premium = _compute_premium_per_object(impact_probability_on_asset, coverage_amount)
-        # print(f"DEBUG: obj={esa_obj.designation}, impact_p={impact_p}, megatonnes={megatonnes}, impact_probability_on_asset={impact_probability_on_asset}, premium={premium}, total_coc={total_coc}")
-        # print(f"DEBUG: obj={esa_obj.designation}, impact_p={impact_p}, impact_probability_on_asset={impact_probability_on_asset}, premium={premium}, total_coc={total_coc}")
-        # total_coc = 0.0
-        # if obj.com:
-        #     # using present value of annuity formula
-        #     coc = coverage_amount * (settings.fixed_annual_base_cost + settings.fixed_annual_base_spread * 10 ** palermo_scale) 
-        #     total_coc = coc * ((1 - (1 + settings.annual_rate_for_state_bonds) ** - years)/settings.annual_rate_for_state_bonds) * (1 + settings.annual_rate_for_state_bonds)** - years_until_impact
-        # else:
-        #     coc = coverage_amount * (settings.fixed_annual_base_cost + settings.fixed_annual_base_spread * 10 ** palermo_scale)
-        #     total_coc = coc/(1 + settings.annual_rate_for_state_bonds) ** years_until_impact
         premium = round(premium + total_coc, 2)
         EsaCoverageResponse_items.append(
             EsaCoverageResponseItem(
@@ -185,18 +131,10 @@ def compute_esa_total_premium(esa_objects: EsaCoverage) -> EsaCoverageResponse:
     )
 
 
-# -- NASA Premium Calculation ---
+# NASA
 
 def _calculate_impact_probability_for_nasa_object(miss_distance_lunar: float, is_potentially_hazard: bool) -> float:
-    """
-    Calculate the impact probability for a NASA risk object based on its miss distance.
-
-    Args:
-        miss_distance_lunar (float): Miss distance in lunar distances.
-
-    Returns:
-        float: The impact probability.
-    """
+    """NASA does not give an impact probability, so we estimate it from the miss distance."""
     m_pha = 0.0
     if is_potentially_hazard:
         m_pha = settings.potentially_hazardous_factor
@@ -208,15 +146,7 @@ def _calculate_impact_probability_for_nasa_object(miss_distance_lunar: float, is
 
 
 def compute_nasa_total_premium(nasa_objects: NasaCoverage) -> NasaCoverageResponse:
-    """
-    Compute the total insurance premium for a list of NASA risk objects.
-
-    Args:
-        nasa_objects (NasaCoverage): List of NASA risk objects with their respective coverage amounts and types.
-
-    Returns:
-        NasaCoverageResponse: The response containing the total premium and the items with their calculated premiums.
-    """
+    """Premium of every NASA object and total."""
     start_dt = (
         nasa_objects.coverage_start_date
         if nasa_objects.coverage_start_date.tzinfo is not None
@@ -241,7 +171,6 @@ def compute_nasa_total_premium(nasa_objects: NasaCoverage) -> NasaCoverageRespon
         impact_p = _calculate_impact_probability_for_nasa_object(nasa_obj.miss_distance_lunar, is_potentially_hazard=nasa_obj.is_potentially_hazardous)
         megatonnes = _compute_megatonnes(nasa_obj.relative_velocity_km_s, nasa_obj.estimated_diameter_m_max)
         impact_probability_on_asset = _compute_impact_probability_on_asset(impact_p, megatonnes, coverage_type)
-        # adding p for each object
         per_obj_p_asset.append(impact_probability_on_asset)
         sum_p_assets += impact_probability_on_asset
         prob_no_claim *= (1.0 - min(1.0, impact_probability_on_asset))
@@ -251,7 +180,7 @@ def compute_nasa_total_premium(nasa_objects: NasaCoverage) -> NasaCoverageRespon
     coverage_amount = nasa_objects.coverage_amount
     total_premium = _compute_premium_per_object(p_total_real, coverage_amount)
 
-    # Discount for early purchase of insurance (if the earliest approach is far in the future
+    # discount if the first approach is far in the future
     now = datetime.now(timezone.utc)
     earliest_approach = min(item.object.close_approach_at for item in nasa_objects.items)
     years_until = max(0.0, (earliest_approach - now).total_seconds() / (365.25 * 86400))

@@ -21,8 +21,7 @@ class QuoteNotFoundError(Exception):
 async def create_range_quote(body: RangeQuoteRequest, request_id: str, user_id: str | None = None) -> QuoteResponse:
     duration_days = (body.end_date - body.start_date).days + 1
 
-    # 1. Recupera NASA e ESA nel range in parallelo
-    print(f"Fetching NASA and ESA data for range {body.start_date} to {body.end_date}")
+    # NASA ed ESA in parallelo
     nasa_resp, esa_resp = await asyncio.gather(
         neo_orchestrator.get_nasa_close_approaches(
             request_id=request_id,
@@ -36,7 +35,7 @@ async def create_range_quote(body: RangeQuoteRequest, request_id: str, user_id: 
         ),
     )
 
-    # 2. Prepara payload NASA (con deduplica)
+    # senza doppioni
     seen: set[tuple] = set()
     nasa_items = []
     for obj in nasa_resp.items:
@@ -59,8 +58,7 @@ async def create_range_quote(body: RangeQuoteRequest, request_id: str, user_id: 
         "items": nasa_items,
     }
 
-
-    # 3. Chiama premium-service (NASA sempre; ESA solo se ci sono impatti nel range)
+    # ESA solo se ci sono impatti nel range
     if esa_resp.items:
         esa_payload = {
             "items": [
@@ -73,8 +71,6 @@ async def create_range_quote(body: RangeQuoteRequest, request_id: str, user_id: 
                 for obj in esa_resp.items
             ]
         }
-        print(f"ESA response: {esa_resp}")
-        print(f"ESA payload: {esa_payload}")
         nasa_quote, esa_quote = await asyncio.gather(
             premium_client.calculate_nasa(nasa_payload, request_id=request_id),
             premium_client.calculate_esa(esa_payload, request_id=request_id),
@@ -83,13 +79,11 @@ async def create_range_quote(body: RangeQuoteRequest, request_id: str, user_id: 
         nasa_quote = await premium_client.calculate_nasa(nasa_payload, request_id=request_id)
         esa_quote = None
 
-    # 4. Combina i risultati
     total_premium = round(
         nasa_quote["total_premium"] + (esa_quote["total_premium"] if esa_quote else 0.0),
         2,
     )
 
-    # send the quote to the data service for storage+
     quote_create = QuoteCreate(
         quote_type="range",
         total_premium=total_premium,
@@ -114,21 +108,15 @@ async def create_range_quote(body: RangeQuoteRequest, request_id: str, user_id: 
 async def create_esa_quote(body: EsaQuoteRequest, request_id: str, user_id: str | None = None) -> QuoteResponse:
     designations = list({item.designation for item in body.items})
 
-    # 1. Recupera solo gli asteroidi richiesti (Cache-Aside + Stale-If-Error)
     esa_resp = await neo_orchestrator.get_esa_risk_list(
         request_id=request_id, designations=designations
     )
     by_desig = {obj.designation: obj for obj in esa_resp.items}
 
-    # 2. Verifica che esistano tutti
-    print(f"ESA response: {esa_resp}")
-    print(f"ESA items by designation: {by_desig}")
     missing = [d for d in designations if d not in by_desig]
-    print(f"Missing ESA designations: {missing}")
     if missing:
         raise AsteroidNotFoundError(missing)
 
-    # 3. Costruisce il payload per premium-service
     payload = {
         "items": [
             {
@@ -143,14 +131,14 @@ async def create_esa_quote(body: EsaQuoteRequest, request_id: str, user_id: str 
     esa_cov_resp = await premium_client.calculate_esa(payload, request_id=request_id)
     for item_resp, item_req in zip(esa_cov_resp.get("items", []), body.items):
         item_resp["insured_subject"] = item_req.insured_subject.model_dump(mode="json")
-    qoute_create = QuoteCreate(
+    quote_create = QuoteCreate(
         quote_type="esa",
         total_premium=esa_cov_resp["total_premium"],
         user_id=user_id,
         coverage=esa_cov_resp,
         ttl_minutes=30,
     )
-    return await data_service_client.save_quote(qoute_create, request_id=request_id)
+    return await data_service_client.save_quote(quote_create, request_id=request_id)
 
 
 async def get_quote(quote_id: str, request_id: str, user_id: str | None = None) -> QuoteResponse:
