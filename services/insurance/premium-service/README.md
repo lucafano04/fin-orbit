@@ -29,7 +29,7 @@ In this case we calculate the probability of an impact from at least one asteroi
 Given that NASA provides only close approaches (and therefore no impact probability) the following formula is used to obtain one from the miss distance in lunar distances
 
 $\text{probability of 1 impact} = \min(1,1\times 10^{-5} * (1 + \text{Dunning Kruger Factor}) * (\frac{1}{\text{Miss Distance} ^ 2}) * m\_pha)$
-- `Dunning Kruger Factor`, a factor that mistrusts NASA's calculation on the miss distance
+- `Dunning Kruger Factor`, a factor, based on the [Dunning Kruger Effect](https://en.wikipedia.org/wiki/Dunning%E2%80%93Kruger_effect) that mistrusts NASA's calculation on the miss distance
 - `Miss Distance`, the miss distance in lunar distances
 - `m_pha` a factor that increase the probability if the asteroid is considered dangerous.
 
