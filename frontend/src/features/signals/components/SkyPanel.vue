@@ -1,5 +1,5 @@
 <template>
-  <!-- a sky made of toy bricks, like the pictures of the insurance area: day on the light theme, night on the dark one -->
+  <!-- brick sky, day or night depending on the theme -->
   <div class="sky"><slot /></div>
 </template>
 

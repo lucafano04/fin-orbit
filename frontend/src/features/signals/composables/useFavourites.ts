@@ -1,5 +1,5 @@
-// The signed-in user's favourites, shared by the stars and the favourites page. A change shows at once and is taken back
-// if the server refuses it; a list that arrives late never undoes a change made meanwhile.
+// Favourites shared by the stars and the favourites page.
+// Changes are shown at once and undone if the server refuses them
 import { ref, shallowReactive, shallowRef, watch } from 'vue'
 import type { Ref } from 'vue'
 import { ApiError } from '../../../boot/api'
@@ -13,9 +13,9 @@ const loaded = ref(false)
 const loading = ref(false)
 const error = shallowRef<ApiError | null>(null)
 
-const pending = shallowReactive(new Set<{ id: string }>()) // changes the server has not answered yet
-let current: { changed: Set<string>; done: Promise<void> } | null = null // the load whose answer counts
-let owner = 0 // moves on when the user does: late answers about the previous one are dropped
+const pending = shallowReactive(new Set<{ id: string }>()) // changes waiting for the server
+let current: { changed: Set<string>; done: Promise<void> } | null = null // last load
+let owner = 0 // changes with the user, to ignore late answers
 
 watch(
   () => user.value?.id,
@@ -32,14 +32,14 @@ watch(
 )
 
 const has = (id: string) => items.value.some((item) => item.company_id === id)
-// a company is changed one call at a time: two calls on their way could reach the server in the other order
+// one call at a time per company
 const changing = (id: string) => [...pending].some((change) => change.id === id)
 
 async function fetchList(mine: { changed: Set<string> }): Promise<void> {
   try {
     const answer = await listFavourites()
     if (current !== mine) return
-    // for the companies changed meanwhile, what the screen shows wins over the answer
+    // keep what was changed while loading
     const list = answer.items.filter((item) => !mine.changed.has(item.company_id) || has(item.company_id))
     const added = items.value.filter((item) => mine.changed.has(item.company_id) && !list.some((i) => i.company_id === item.company_id))
     items.value = [...list, ...added]
@@ -52,7 +52,6 @@ async function fetchList(mine: { changed: Set<string> }): Promise<void> {
   loading.value = false
 }
 
-// does nothing when signed out; never throws, a failure is left in `error`
 function load({ force = false } = {}): Promise<void> {
   if (!isLoggedIn.value || (loaded.value && !force)) return Promise.resolve()
   if (current && !force) return current.done
@@ -64,7 +63,6 @@ function load({ force = false } = {}): Promise<void> {
   return mine.done
 }
 
-// the screen already shows the change: send it, and undo it if the server refuses
 async function settle(id: string, send: () => Promise<void>, undo: () => void): Promise<void> {
   const change = { id }
   const asked = owner

@@ -1,5 +1,4 @@
-// Loads Telegram's login script, only where it is needed (the sign-in page). A failed load leaves nothing behind, so
-// that trying again really tries again.
+// loads the Telegram login script, only in the login page
 const SRC = 'https://oauth.telegram.org/js/telegram-login.js'
 
 let loading: Promise<void> | null = null

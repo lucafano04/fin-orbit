@@ -2,10 +2,8 @@ import type { RouteRecordRaw } from 'vue-router'
 import insurance from '@/features/insurance/routes'
 import signals from '@/features/signals/routes'
 
-// Each area lists its own pages in features/<area>/routes.ts, with absolute paths. meta.nav puts a page in the menu and
-// meta.requiresAuth protects it: nothing else has to change here.
+// the pages of each area are in features/<area>/routes.ts
 const pages: RouteRecordRaw[] = [
-  // the home page belongs to no area: it is the choice between them
   { path: '/', component: () => import('@/pages/HomePage.vue') },
   ...signals,
   ...insurance,

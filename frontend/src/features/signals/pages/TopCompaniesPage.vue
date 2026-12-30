@@ -11,7 +11,7 @@
             <q-btn size="lg" color="primary" unelevated no-caps icon="leaderboard" label="See today's ranking" @click="showRanking" />
             <q-btn size="lg" outline no-caps icon="star" label="Your favourites" to="/favourites" />
           </div>
-          <!-- the key to the wheel, with today's totals -->
+          <!-- legend -->
           <div v-if="items.length" class="row items-center q-mt-lg text-body2" style="gap: 8px 24px">
             <div v-for="signal in SIGNALS" :key="signal" :class="['row items-center no-wrap', `signal-${signal}`]" style="gap: 8px">
               <span class="key" />
@@ -82,7 +82,7 @@
         </template>
       </section>
 
-      <!-- the real first company of the day, one step at a time -->
+      <!-- how it works, with the first company as example -->
       <section v-if="first" class="q-mt-xl q-pt-lg">
         <h2 class="text-h4 text-weight-bold q-mt-none q-mb-xs">How a signal is made</h2>
         <div class="text-body2 signals-muted q-mb-md">Today's reading of {{ first.company_name ?? first.company_id }}, step by step.</div>

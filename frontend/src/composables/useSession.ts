@@ -1,5 +1,4 @@
-// The session, shared by the whole app: the JWT of auth-service and the user, kept in localStorage so that a reload stays
-// signed in. Importing this module wires it to the HTTP client (token on every call, session dropped on a 401).
+// JWT and user, saved in localStorage
 import { computed, shallowRef } from 'vue'
 import { api, ApiError, configureApi } from '../boot/api'
 import type { AuthResponse } from '../types/auth-response'
@@ -8,7 +7,7 @@ import type { User } from '../types/user'
 
 const KEY = 'fo.session'
 
-// storage can be missing or refuse to work (private mode, quota, blocked): then the session lives in memory only
+// localStorage may be blocked (private mode)
 function read(): Session | null {
   try {
     const value = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Partial<Session> | null
@@ -27,7 +26,7 @@ function save(next: Session | null): void {
     if (next) localStorage.setItem(KEY, JSON.stringify(next))
     else localStorage.removeItem(KEY)
   } catch {
-    // kept in memory only
+    // stays in memory
   }
 }
 
@@ -41,12 +40,12 @@ configureApi({
   },
 })
 
-// told after a 401 has dropped the session, with the API path that was refused
+// called after a 401, with the path of the request
 export function onSessionExpired(handler: (path: string) => void): void {
   expired = handler
 }
 
-// at start: is the stored token still good? Only a clear "no" signs the user out, never a failure of the server
+// at startup. If the server does not answer we stay logged in
 export async function restoreSession(): Promise<void> {
   const token = session.value?.token
   if (!token) return
@@ -54,12 +53,11 @@ export async function restoreSession(): Promise<void> {
     const user = await api<User>('/auth/me')
     if (session.value?.token === token) save({ token, user })
   } catch (error) {
-    // a 401 has already been handled by onUnauthorized
+    // 401 already handled by onUnauthorized
     if (error instanceof ApiError && error.status === 404 && session.value?.token === token) save(null)
   }
 }
 
-// can a sign-in work right now? Only the auth service itself saying so counts, not an error page of nginx
 export async function authAvailable(): Promise<boolean> {
   try {
     await api('/auth/health')

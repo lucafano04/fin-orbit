@@ -7,7 +7,7 @@ from app.schemas.premium import (
     NasaCoverageResponse,
 )
 from app.services import calculator
-from app.schemas.exceptions import ErrorResponse  # adatta il path al tuo file delle eccezioni
+from app.schemas.exceptions import ErrorResponse
 
 router = APIRouter(
     tags=["Premium"],

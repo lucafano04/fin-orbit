@@ -1,5 +1,4 @@
-// Horoscope adapter core: freehoroscopeapi.com client + normalisation into our own JSON.
-// Stateless (no cache): caching per sign per day is the job of the area's data service (calling rule 6).
+// client for freehoroscopeapi.com
 import { UpstreamError } from './upstream-error.ts'
 import type { FetchDaily } from './types/fetch-daily.ts'
 import type { Horoscope } from './types/horoscope.ts'
@@ -7,8 +6,7 @@ import type { Sign } from './types/sign.ts'
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 
-// Source shape (checked 2026-11-27): {"data":{"date":"2026-11-27","period":"daily","sign":"Aries","horoscope":"..."}}.
-// We validate it instead of trusting it: a wrong sign or an empty text would silently poison the sentiment step.
+// answer: {"data":{"date":"2026-11-27","period":"daily","sign":"Aries","horoscope":"..."}}
 export function parseDaily(body: unknown, sign: Sign): Horoscope {
   const data = (body as { data?: Record<string, unknown> } | null)?.data
   const ok =

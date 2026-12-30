@@ -4,13 +4,11 @@ import { expect, it } from 'vitest'
 import { buildApp } from '../src/app.ts'
 import { memoryStore } from './memory-store.ts'
 
-// What the course asks of the API docs: clearly defined JSON structures WITH representative examples.
-// Every JSON request body and every 2xx JSON response of the OpenAPI spec carries a complete example (error responses
-// may have one too), and each example is valid for its own schema, so the documentation cannot drift from the code.
-// both packages are CommonJS with `export default` typings: under nodenext the class/function is their `.default`
+// every request body and 2xx answer must have an example that matches its schema
+// both packages are CommonJS, the real export is under .default
 const Ajv = AjvModule.default
 const addFormats = addFormatsModule.default
-const ajv = new Ajv({ strict: false, allErrors: true }) // `nullable` and `example` come from OpenAPI, not from JSON Schema
+const ajv = new Ajv({ strict: false, allErrors: true })
 addFormats(ajv)
 
 it('every JSON request body and 2xx response has a complete example that is valid for its schema', async () => {

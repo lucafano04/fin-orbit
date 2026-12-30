@@ -1,4 +1,4 @@
-"""HTTP client for stateless policy-pdf-service."""
+"""Client for policy-pdf-service."""
 from __future__ import annotations
 
 from typing import Any
@@ -12,7 +12,7 @@ class PdfServiceError(Exception):
 
 
 async def generate_policy_pdf(policy: dict[str, Any], request_id: str) -> bytes:
-    """Call POST /generate on policy-pdf-service and return raw PDF bytes."""
+    """Returns the PDF bytes."""
     async with httpx2.AsyncClient(timeout=settings.http_timeout_seconds) as client:
         try:
             resp = await client.post(

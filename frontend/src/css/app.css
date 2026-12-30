@@ -93,7 +93,7 @@ body.body--dark .status-badge--expired {
   color: #d1d5db;
 }
 
-/* Signals area: text, accent and the three signals (brick colours, for the zodiac wheel and the score bar) */
+/* Signals */
 :root {
   --signals-muted: #475569;
   --signals-accent: #0e7490;

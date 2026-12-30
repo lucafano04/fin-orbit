@@ -1,13 +1,12 @@
 from pydantic import BaseModel
 
 
-# 1. Schema solo per Swagger
+# solo per Swagger
 class ErrorResponse(BaseModel):
     error_code: str
     detail: str
 
 
-# 2. Eccezione base (eredita da Exception, NON da BaseModel)
 class PolicyError(Exception):
     def __init__(self, detail: str, error_code: str = "POLICY_ERROR", status_code: int = 400):
         self.detail = detail
@@ -16,7 +15,6 @@ class PolicyError(Exception):
         super().__init__(detail)
 
 
-# 3. Le tue due eccezioni (ereditano da PolicyError)
 class InsuranceTypeError(PolicyError):
     def __init__(self, detail: str):
         super().__init__(

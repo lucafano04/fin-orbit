@@ -1,5 +1,4 @@
-// Wikidata adapter core: SPARQL query, client, and normalisation into our own JSON.
-// Stateless (no cache): caching is the job of the area's data service (calling rule 6).
+// SPARQL queries and parsing
 
 import type { Binding } from './types/binding.ts'
 import type { Ceo } from './types/ceo.ts'
@@ -16,13 +15,11 @@ export class UpstreamError extends Error {
 const QID = /^Q[1-9]\d{0,9}$/
 export const isQid = (s: string) => QID.test(s)
 
-// Findings from the real data (2026-11-27), each one is a rule below:
-//  - a company lists ALL past CEOs: keep statements with no end time (P582) and not deprecated;
-//  - Nvidia/Apple have several open statements: a `preferred` rank wins, then the latest start time (P580);
-//  - some CEOs have no English label (Apple's): the label service falls back to other languages, then to the raw QID, which we turn into null;
-//  - birth dates can be year-only placeholders (YYYY-01-01 with precision 9) or duplicated: only an exact, unambiguous day is reported.
+// Wikidata also keeps the past CEOs: we take the statements without an end time (P582).
+// If more than one is left, preferred rank first and then the latest start (P580).
+// Some birth dates only have the year, we can't get the sign from those.
 export function buildQuery(ids: string[]): string {
-  if (!ids.length || !ids.every(isQid)) throw new Error('buildQuery: ids must be valid QIDs') // only validated ids are interpolated
+  if (!ids.length || !ids.every(isQid)) throw new Error('buildQuery: ids must be valid QIDs')
   return `SELECT ?c ?cLabel ?ceo ?ceoLabel ?rank ?start ?dob ?prec WHERE {
   VALUES ?c { ${ids.map((id) => `wd:${id}`).join(' ')} }
   FILTER EXISTS { ?c wdt:P31/wdt:P279* wd:Q4830453 }
@@ -37,11 +34,10 @@ export function buildQuery(ids: string[]): string {
 }`
 }
 
-// Current S&P 500 members (P361 -> Q242345, membership not ended) with their dated USD market-cap statements (P2226, unit Q4917)
-// measured since `since`. Real-data findings (2026-11-27): only ~100 members have a USD market cap on Wikidata, each with many
-// historical statements and some stale or bogus ones (U.S. Bancorp: 1.5T in 2021), hence the date filter; ranking is done in pickMarketCaps.
+// S&P 500 members with their market cap in USD (P2226).
+// Only the ones after `since`, some values on Wikidata are very old
 export function buildTopQuery(since: Date): string {
-  const iso = `${since.toISOString().slice(0, 10)}T00:00:00Z` // built from a Date, never from user text
+  const iso = `${since.toISOString().slice(0, 10)}T00:00:00Z`
   return `SELECT ?c ?amount ?when ?rank WHERE {
   ?c p:P361 ?m . ?m ps:P361 wd:Q242345 .
   FILTER NOT EXISTS { ?m pq:P582 ?mEnd }
@@ -52,13 +48,11 @@ export function buildTopQuery(since: Date): string {
 }`
 }
 
-// Wikidata's query service is the weakest link of the whole application: measured 2026-11-30 it answered 429 (rate limit),
-// 502 (after 11 s) and plain timeouts within a few minutes. Those statuses are worth a retry; anything else (400 = our bug,
-// 403 = banned, ...) is not. Retries stay inside `budgetMs` in total, which must be below the timeout of the caller
-// (signals-pcs waits 25 s for /companies and 50 s for /companies/top, which makes two queries).
+// Wikidata often answers 429 or 502, so we retry.
+// The total time (budgetMs) has to stay below the timeout of signals-pcs
 const RETRY_STATUSES = new Set([429, 502, 503, 504])
-const MAX_WAIT_MS = 5000 // never wait longer than this, even if Retry-After asks for it
-const MIN_ATTEMPT_MS = 3000 // do not start another attempt with less than this left
+const MAX_WAIT_MS = 5000
+const MIN_ATTEMPT_MS = 3000
 
 export function sparqlClient(
   opts: {
@@ -83,7 +77,7 @@ export function sparqlClient(
     now = Date.now,
   } = opts
   const waitFor = (res: Response, attempt: number) => {
-    const retryAfter = Number(res.headers.get('retry-after')) // seconds; absent or a date -> NaN -> our own back-off
+    const retryAfter = Number(res.headers.get('retry-after'))
     return Math.min(MAX_WAIT_MS, Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter * 1000 : 1000 * 2 ** attempt)
   }
   return async (sparql) => {
@@ -126,7 +120,7 @@ export function pickCeo(rows: Binding[]): Ceo | null {
   if (!open.length) return null
   const preferred = open.filter((r) => r.rank?.value.endsWith('PreferredRank'))
   const pool = preferred.length ? preferred : open
-  const startOf = (r: Binding) => r.start?.value ?? '' // ISO strings sort chronologically; unknown start sorts last
+  const startOf = (r: Binding) => r.start?.value ?? ''
   const best = [...pool].sort((a, b) => startOf(b).localeCompare(startOf(a)))[0]
   const id = qidOf(best.ceo!.value)
 
@@ -154,7 +148,7 @@ export function pickMarketCaps(rows: Binding[]): ({ id: string } & MarketCap)[] 
   return caps.filter((c) => Number.isFinite(c.amount)).sort((a, b) => b.amount - a.amount)
 }
 
-// Keeps the order of `ids`; ids that are not a business on Wikidata are simply absent (the query filters them out).
+// same order as ids, the unknown ones are left out
 export function toCompanies(rows: Binding[], ids: string[]): Company[] {
   const byCompany = new Map<string, Binding[]>()
   for (const r of rows) if (r.c) byCompany.set(qidOf(r.c.value), [...(byCompany.get(qidOf(r.c.value)) ?? []), r])

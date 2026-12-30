@@ -1,6 +1,4 @@
-// Small JSON-over-HTTP helper used by the clients (see http.ts).
-// `nullOn`: statuses that answer null instead of an error (404 = cache miss, 401 = not logged in).
-// A 204 answers null as well (no content).
+// nullOn: statuses that return null instead of an error
 export type HttpCall = <T>(
   service: string,
   url: string,

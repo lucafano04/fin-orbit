@@ -63,7 +63,7 @@ class NasaCoverage(BaseModel):
 
 
 
-# ------ ESA Coverage Response after calculation of the premium -----
+# ----- ESA Coverage Response -----
 
 class EsaCoverageResponseItem(BaseModel):
     insurance_type: Literal["exact", "cum"]
@@ -83,12 +83,10 @@ class EsaCoverageResponse(BaseModel):
 
 
 
-# ------ NASA Coverage Response after calculation of the premium -----
+# ----- NASA Coverage Response -----
 
 class NasaCoverageResponseItem(BaseModel):
     insurance_type: Literal["range"]
-    # coverage_amount: float = Field(gt=0, le=55_000_000)
-    # coverage_type: int = Field(gt=0, le=3, description="Different coverage (1: Person, 2: Building, 3: Event)")
     premium: float = Field()
     object: NasaCloseApproachObject
 

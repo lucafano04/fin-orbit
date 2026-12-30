@@ -1,9 +1,7 @@
-// The one way the app talks to the backend: fetch on /api (nginx routes it to the services), with the session token
-// when there is one, and every failure as an ApiError whatever service answered.
-// Not a Quasar boot file despite the folder (it is not listed in quasar.config): the pages and composables import it.
+// fetch on /api with the token. Every error becomes an ApiError
 
 export class ApiError extends Error {
-  status: number // 0 when there was no answer at all
+  status: number // 0 = no answer
   code: string
   requestId?: string
 
@@ -18,12 +16,12 @@ export class ApiError extends Error {
 
 let hooks = { getToken: (): string | null => null, onUnauthorized: (_path: string): void => {} }
 
-// set by the session: where the token comes from, and what to do when the server no longer accepts it
+// set by useSession
 export function configureApi(next: { getToken: () => string | null; onUnauthorized: (path: string) => void }): void {
   hooks = next
 }
 
-// the two error shapes of this backend: {error:{code,message,request_id}} and FastAPI's {detail}
+// our services answer {error:{code,message,request_id}}, FastAPI {detail}
 function toError(status: number, data: unknown): ApiError {
   const body = (data ?? {}) as { error?: { code?: string; message?: string; request_id?: string }; detail?: unknown }
   if (body.error) return new ApiError(status, body.error.code ?? 'http_error', body.error.message ?? `HTTP ${status}`, body.error.request_id)
@@ -51,11 +49,11 @@ export async function api<T>(path: string, init: { method?: 'GET' | 'POST' | 'PU
   try {
     data = JSON.parse(text)
   } catch {
-    isJson = false // a proxy's HTML error page, or the app's index.html for a path nginx does not route
+    isJson = false // html, for example an nginx error page
   }
 
   if (!response.ok) {
-    // only the current session can expire: a late 401 for an old token changes nothing
+    // the token may have changed in the meantime
     if (response.status === 401 && sent && hooks.getToken() === sent) hooks.onUnauthorized(path)
     throw toError(response.status, data)
   }
