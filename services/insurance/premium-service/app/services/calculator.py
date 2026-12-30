@@ -7,7 +7,16 @@ from app.core.config import settings
 
 
 def _compute_megatonnes(velocity_km_s: float, diameter_m: float) -> float:
-    """Impact energy in megatonnes of TNT."""
+    """
+    Compute the energy of an impact in megatonnes of TNT equivalent.
+
+    Args:
+        velocity_km_s (float): Velocity of the object in kilometers per second.
+        diameter_m (float): Diameter of the object in meters.
+
+    Returns:
+        float: Energy of the impact in megatonnes of TNT equivalent.
+    """
     mass_kg = (4 / 3) * math.pi * (diameter_m / 2) ** 3 * settings.asteroid_density
     velocity_m_s = velocity_km_s * 1000
     kinetic_energy_joules = 0.5 * mass_kg * velocity_m_s ** 2
@@ -21,7 +30,17 @@ def _compute_megatonnes(velocity_km_s: float, diameter_m: float) -> float:
 
 
 def _compute_impact_probability_on_asset(impact_probability: float, megatonnes: float, coverage_type: int) -> float:
-    """Probability that the impact damages the insured asset (coverage_type 1: person, 2: building, 3: event)."""
+    """
+    Compute the expected impact probability on an asset based on the impact probability, energy, and coverage type.
+
+    Args:
+        impact_probability (float): Probability of impact (between 0 and 1).
+        megatonnes (float): Energy of the impact in megatonnes of TNT equivalent.
+        coverage_type (int): Type of coverage (1: Person, 2: Building, 3: Event).
+
+    Returns:
+        float: Expected impact on the asset.
+    """
 
     if megatonnes >= settings.catastrophic_Mt:
         return impact_probability
@@ -33,7 +52,17 @@ def _compute_impact_probability_on_asset(impact_probability: float, megatonnes: 
 
 
 def _compute_premium_per_object(impact_probability: float, coverage_amount: float, apply_betteridge_factor: bool = True) -> float:
-    """Premium for one object, never below the minimum."""
+    """
+    Compute the insurance premium for a single object based on the impact probability and coverage amount.
+
+    Args:
+        impact_probability (float): Probability of impact.
+        coverage_amount (float): Coverage amount in the policy.
+        apply_betteridge_factor (bool): Whether to apply the inverse Betteridge factor.
+
+    Returns:
+        float: Calculated premium for the object.
+    """
     if apply_betteridge_factor:
         impact_probability = impact_probability ** settings.inverse_betteridge_factor
 
@@ -45,7 +74,15 @@ def _compute_premium_per_object(impact_probability: float, coverage_amount: floa
 # ESA
 
 def compute_esa_total_premium(esa_objects: EsaCoverage) -> EsaCoverageResponse:
-    """Premium of every ESA object and total."""
+    """
+    Compute the total insurance premium for a list of ESA risk objects.
+
+    Args:
+        esa_objects (EsaCoverage): List of ESA risk objects with their respective coverage amounts and types.
+
+    Returns:
+        EsaCoverageResponse: The response containing the total premium and the items with their calculated premiums.
+    """
     EsaCoverageResponse_items = []
     total_premium = 0.0
 
@@ -134,7 +171,15 @@ def compute_esa_total_premium(esa_objects: EsaCoverage) -> EsaCoverageResponse:
 # NASA
 
 def _calculate_impact_probability_for_nasa_object(miss_distance_lunar: float, is_potentially_hazard: bool) -> float:
-    """NASA does not give an impact probability, so we estimate it from the miss distance."""
+    """
+    Calculate the impact probability for a NASA risk object based on its miss distance.
+
+    Args:
+        miss_distance_lunar (float): Miss distance in lunar distances.
+
+    Returns:
+        float: The impact probability.
+    """
     m_pha = 0.0
     if is_potentially_hazard:
         m_pha = settings.potentially_hazardous_factor
@@ -146,7 +191,15 @@ def _calculate_impact_probability_for_nasa_object(miss_distance_lunar: float, is
 
 
 def compute_nasa_total_premium(nasa_objects: NasaCoverage) -> NasaCoverageResponse:
-    """Premium of every NASA object and total."""
+    """
+    Compute the total insurance premium for a list of NASA risk objects.
+
+    Args:
+        nasa_objects (NasaCoverage): List of NASA risk objects with their respective coverage amounts and types.
+
+    Returns:
+        NasaCoverageResponse: The response containing the total premium and the items with their calculated premiums.
+    """
     start_dt = (
         nasa_objects.coverage_start_date
         if nasa_objects.coverage_start_date.tzinfo is not None
