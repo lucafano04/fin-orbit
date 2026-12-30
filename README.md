@@ -78,3 +78,11 @@ The PDF tests need the DejaVu fonts, so on Windows they fail. GitHub Actions run
 - `services`: one folder per service, grouped by area
 - `infra`: nginx and postgres
 - `deploy`: scripts for our server
+
+## Authors
+| Component | Author |
+|---|---|
+| Insurance services | Alessandro Cornella |
+| Signals services | Luca Facchini |
+| Auth and User-data services | Alessandro Cornella & Luca Facchini |
+| Fronted | Luca Facchini & Alessandro Cornella |
