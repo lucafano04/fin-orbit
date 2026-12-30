@@ -45,7 +45,7 @@ $\text{Total Premium} = \text{Premium} + \text{CoC}$
 
 With $\text{CoC}$ calculated as:
 
-$\text{CoC} =(\text{ Coverage amount } * \text{ Annual rate}) * \max{1, \frac{Days}{365.25}}* (1 + \text{Bound Annual Rate}) ^ \text{-Years until impact}$
+$\text{CoC} =(\text{ Coverage amount } * \text{ Annual rate}) * \max(1, \frac{Days}{365.25})* (1 + \text{Bound Annual Rate}) ^ \text{-Years until impact}$
 - `Coverage amount` is the amount that the insurance will pay
 - `Annual rate` is the cost of money based on the Palermo Scale (if the impact is more probable the cost increase)
 - `Days`: the total number of days covered by the policy
